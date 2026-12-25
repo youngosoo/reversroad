@@ -192,6 +192,7 @@ function layout({
   nav = '',
   jsonLd = [],
   noIndex = false,
+  noAds = false, // 자동 광고까지 넣지 않을 페이지
   bodyClass = '',
   ogImage = '',
   ogType = 'website',
@@ -241,8 +242,8 @@ ${site.domain ? `<meta property="og:image" content="${attr(site.domain + (ogImag
 <meta property="og:image:alt" content="${attr(site.name)}" />` : ''}
 <script src="${attr(assetUrl('theme.js'))}"></script>
 <link rel="stylesheet" href="${attr(assetUrl('style.css'))}" />
-${site.adsenseReady ? `<meta name="google-adsense-account" content="${attr(site.adsense.client)}" />
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${attr(site.adsense.client)}" crossorigin="anonymous"></script>` : ''}
+${site.adsenseReady ? `<meta name="google-adsense-account" content="${attr(site.adsense.client)}" />` : ''}
+${site.adsenseReady && !noAds ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${attr(site.adsense.client)}" crossorigin="anonymous"></script>` : ''}
 ${site.analytics?.ga4 ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${attr(site.analytics.ga4)}"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${attr(site.analytics.ga4)}');</script>` : ''}
 ${graphs.length ? `<script type="application/ld+json">${safeJson(graphs.length === 1 ? graphs[0] : { '@context': 'https://schema.org', '@graph': graphs })}</script>` : ''}
@@ -303,7 +304,7 @@ ${body}
     <p class="muted small">이 사이트는 Google AdSense 등 제3자 광고를 통해 운영됩니다. 광고 게재 방식은 <a href="/privacy">개인정보처리방침</a>에서 확인할 수 있습니다.</p>
   </div>
 </footer>
-${site.adsenseReady && !site.adsPreview ? `<script>
+${site.adsenseReady && !site.adsPreview && !noAds ? `<script>
 // 광고가 채워지지 않은 자리는 빈 상자로 남지 않도록 숨깁니다 (채워지면 다시 보입니다)
 (function () {
   var checks = 0;

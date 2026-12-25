@@ -1071,6 +1071,7 @@ dialog.modal::backdrop { background: rgba(8, 10, 14, 0.55); }
   .grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
   .consent { flex-direction: column; align-items: stretch; }
+  .consent p { flex: none; } /* 세로 배치에서는 320px 가 높이로 쓰여 빈 공간이 생깁니다 */
   td.actions { text-align: left; }
   .kv { grid-template-columns: 76px 1fr; }
 }

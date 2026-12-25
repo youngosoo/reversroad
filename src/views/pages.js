@@ -923,6 +923,7 @@ function boardPage({ site }) {
     body,
     nav: 'contact',
     noIndex: true, // 이용자가 쓴 글이라 검색 결과에 올리지 않습니다
+    noAds: true, // 자동 광고가 글 목록을 첫 화면 밖으로 밀어냅니다
   });
 }
 

@@ -2,6 +2,7 @@
 
 const { logoUrl } = require('../assets');
 const { layout, esc, attr, safeJson, formatDate, appCard, adSlot, breadcrumbs, prose } = require('./layout');
+const { icon, appIcon } = require('./icons');
 const { GUIDES, findGuide } = require('../content/guides');
 const { CATEGORIES, getCategory, listCategories } = require('../categories');
 const { renderMarkdown } = require('../markdown');
@@ -106,7 +107,10 @@ const FILTER_SCRIPT = `<script>
   var grid = document.getElementById('appGrid');
   if (!grid) return;
   var cards = [].slice.call(grid.querySelectorAll('[data-app]'));
-  var q = document.getElementById('q');
+  var inputs = [].slice.call(document.querySelectorAll('[data-q]'));
+  var filters = [].slice.call(document.querySelectorAll('[data-filter]'));
+  var term = '';
+  var cat = '';
   var sort = document.getElementById('sort');
   var empty = document.getElementById('gridEmpty');
   var counter = document.getElementById('gridCount');
@@ -114,10 +118,12 @@ const FILTER_SCRIPT = `<script>
   function text(card) { return card.getAttribute('data-search') || ''; }
 
   function apply() {
-    var term = (q && q.value || '').trim().toLowerCase();
+    var words = term.trim().toLowerCase().split(/\\s+/).filter(Boolean);
     var shown = 0;
     cards.forEach(function (card) {
-      var hit = !term || text(card).indexOf(term) !== -1;
+      var hay = text(card);
+      var hit = (!cat || card.getAttribute('data-cat') === cat)
+        && words.every(function (w) { return hay.indexOf(w) !== -1; });
       card.hidden = !hit;
       if (hit) shown++;
     });
@@ -141,7 +147,35 @@ const FILTER_SCRIPT = `<script>
     sorted.forEach(function (card) { grid.appendChild(card); });
   }
 
-  if (q) q.addEventListener('input', apply);
+  function setTerm(value, from) {
+    term = value || '';
+    inputs.forEach(function (el) { if (el !== from) el.value = term; });
+    apply();
+  }
+  function setCat(value) {
+    cat = value || '';
+    filters.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-filter') === cat ? 'true' : 'false'); });
+    apply();
+  }
+  inputs.forEach(function (el) { el.addEventListener('input', function () { setTerm(el.value, el); }); });
+  filters.forEach(function (b) { b.addEventListener('click', function () { setCat(b.getAttribute('data-filter')); }); });
+  [].forEach.call(document.querySelectorAll('[data-reset]'), function (b) {
+    b.addEventListener('click', function () { setTerm(''); setCat(''); if (inputs.length) inputs[inputs.length - 1].focus(); });
+  });
+  // 첫 화면 검색창: 결과가 있는 목록으로 내려갑니다 (한글 조합 중 Enter 는 submit 이 일어나지 않음)
+  var form = document.querySelector('[data-search-form]');
+  var target = document.getElementById('apps');
+  if (form && target) form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    setCat('');
+    target.scrollIntoView();
+    var next = document.getElementById('q');
+    if (next) next.focus({ preventScroll: true });
+  });
+  try {
+    var initial = new URLSearchParams(location.search).get('q');
+    if (initial) setTerm(initial);
+  } catch (e) { /* 구형 브라우저 */ }
   if (sort) sort.addEventListener('change', function () { sortCards(); apply(); });
   sortCards();
   apply();
@@ -304,143 +338,153 @@ const SUPPORT_SCRIPT = `<script>
 })();
 </script>`;
 
-/**
- * 히어로 인포그래픽 — 숫자와 분야 분포를 한 장의 카드로 보여 줍니다.
- * (텍스트만 나열하지 않고 "앱이 몇 개, 어디에 몰려 있는지"를 눈으로 읽게 합니다)
- */
-function heroVisual(apps, guides) {
-  const cats = categoryCounts(apps).sort((a, b) => b.count - a.count);
-  const paidCount = apps.filter((a) => a.pricing === 'paid').length;
-  const freeCount = apps.length - paidCount;
-  const color = (i) => `var(--cat-${(i % 8) + 1})`;
-  const segments = cats.map((c, i) => `<i style="flex:${c.count};--c:${color(i)}"></i>`).join('');
-  const legend = cats.map((c, i) => `<li><a href="/category/${attr(c.slug)}"><i class="swatch" style="--c:${color(i)}"></i><span aria-hidden="true">${esc(c.icon)}</span> ${esc(c.label)} <b>${c.count}</b></a></li>`).join('');
-  const spoken = cats.map((c) => `${c.label} ${c.count}개`).join(', ');
+/** 홈의 앱 한 칸. 이름을 누르면 사용법, 버튼을 누르면 바로 실행됩니다. */
+function appTile(app) {
+  const category = getCategory(app.category);
+  const { paid, href, label, rel } = launchInfo(app);
+  const haystack = [app.name, app.desc, app.id, category && category.label, ...(app.tags || [])].filter(Boolean).join(' ').toLowerCase();
   return `
-    <aside class="hero-viz" aria-label="사이트 현황">
-      <p class="viz-kicker">한눈에 보기</p>
-      <ul class="stats">
-        <li><strong>${apps.length}</strong><span>등록된 웹앱</span></li>
-        <li><strong>${guides.length}</strong><span>사용 안내 글</span></li>
-        <li><strong>${cats.length}</strong><span>분야</span></li>
-        <li><strong>${freeCount} / ${paidCount}</strong><span>무료 / 유료 앱</span></li>
-      </ul>
-      <div class="viz-block">
-        <p class="viz-label"><span>분야별 분포</span><span class="muted">앱 ${apps.length}개</span></p>
-        <div class="viz-bar" role="img" aria-label="분야별 앱 수: ${attr(spoken)}">${segments}</div>
-        <ul class="viz-legend">${legend}</ul>
+    <li class="tile${paid ? ' is-paid' : ''}" data-app data-cat="${attr(category ? category.slug : 'etc')}" data-search="${attr(haystack)}" data-name="${attr(String(app.name || '').toLowerCase())}" data-created="${attr(app.createdAt || '')}" data-updated="${attr(app.updatedAt || '')}">
+      <span class="tile-icon">${appIcon(app)}</span>
+      <h3><a href="/app/${attr(app.id)}">${esc(app.name)}</a></h3>
+      <p class="tile-desc">${esc(app.desc || '설명이 아직 등록되지 않았습니다.')}</p>
+      <div class="tile-foot">
+        <span class="tile-meta">${category ? `<a href="/category/${attr(category.slug)}">${esc(category.label)}</a>` : ''}<span>${paid ? '유료' : '무료'}</span></span>
+        <span class="tile-actions"><a class="tile-help" href="/app/${attr(app.id)}" aria-label="${attr(`${app.name} 사용법`)}">사용법</a>
+        <a class="tile-open" href="${attr(href)}" target="_blank" rel="${rel}" aria-label="${attr(`${app.name} ${label} (새 창)`)}">${label}${icon('arrow')}</a></span>
       </div>
-      <p class="viz-note"><span aria-hidden="true">🔒</span><span>입력한 내용은 서버로 전송되지 않고 내 브라우저에만 저장됩니다. 설치 없이 바로 실행합니다.</span></p>
-    </aside>`;
+    </li>`;
+}
+
+function launchInfo(app) {
+  const paid = app.pricing === 'paid';
+  const paidUrl = paid && app.paidUrl ? String(app.paidUrl).trim() : '';
+  return {
+    paid,
+    href: paidUrl || `/${app.path || `apps/${app.id}/`}`,
+    label: paidUrl ? '이용하기' : '열기',
+    rel: `noopener${paidUrl ? ' nofollow' : ''}`,
+  };
+}
+
+/** 첫 화면 오른쪽 — 최근 손본 앱 네 개를 바로 실행합니다 */
+function recentApps(apps, limit = 4) {
+  const recent = apps
+    .filter((a) => a.updatedAt || a.createdAt)
+    .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)))
+    .slice(0, limit);
+  if (!recent.length) return '';
+  return `
+        <aside class="recent" aria-labelledby="recentTitle">
+          <h2 id="recentTitle">최근 업데이트</h2>
+          <ul>
+            ${recent.map((app) => {
+              const { href, label, rel } = launchInfo(app);
+              const category = getCategory(app.category);
+              return `<li><a href="${attr(href)}" target="_blank" rel="${rel}"><span class="tile-icon">${appIcon(app)}</span><span class="recent-name"><b>${esc(app.name)}</b>${category ? `<span>${esc(category.label)}</span>` : ''}</span><span class="sr-only">${label} (새 창)</span>${icon('arrow')}</a></li>`;
+            }).join('')}
+          </ul>
+        </aside>`;
 }
 
 function homePage({ site, apps, guides = GUIDES }) {
-  const crumbs = breadcrumbs([{ label: '홈', href: '/', url: site.domain || undefined }]);
+  const cats = categoryCounts(apps);
   const body = `
-  <section class="hero">
-    <div class="shell hero-inner">
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">${esc(site.name)}</p>
-          <h1>${esc(site.homeHeading || site.name)}</h1>
-          <p class="lead">${esc(site.tagline)}</p>
-          <p class="hero-desc">${esc(site.description)}</p>
-          <p class="hero-actions">
-            <a class="btn primary" href="#apps">앱 둘러보기</a>
-            <a class="btn" href="/categories">분야별로 찾기</a>
-          </p>
-        </div>
-        ${heroVisual(apps, guides)}
+  <section class="home-hero">
+    <div class="shell home-hero-grid">
+      <div>
+        <h1>${esc(site.homeHeading || site.name)}</h1>
+        <p class="home-lead">${esc(site.description || site.tagline)}</p>
+        <form class="home-search" action="/apps" method="get" role="search" data-search-form>
+          <label class="sr-only" for="heroQ">앱 검색</label>
+          ${icon('search')}
+          <input id="heroQ" name="q" data-q type="search" placeholder="예: 영수증, QR, 대본" autocomplete="off" enterkeyhint="search" />
+          <button type="submit">찾기</button>
+        </form>
+        <p class="home-facts"><span>웹앱 ${apps.length}개</span><span>회원가입 없음</span><span>내 브라우저에 저장</span></p>
       </div>
+      ${recentApps(apps)}
     </div>
   </section>
 
   <div class="shell">
-    ${crumbs.html}
-
     <section class="section" id="apps">
-      <div class="section-head">
-        <h2>등록된 웹앱 <span class="count">(<span id="gridCount">${apps.length}</span>)</span></h2>
-        <p class="section-desc">버튼을 누르면 바로 실행됩니다. 각 카드의 “사용법”에서 입력 순서와 주의사항을 볼 수 있습니다.</p>
+      <div class="home-head">
+        <h2>웹앱 <span class="count" id="gridCount" aria-live="polite">${apps.length}</span></h2>
+        <div class="home-tools">
+          <label class="sr-only" for="q">앱 이름·설명으로 거르기</label>
+          <input class="search" id="q" data-q type="search" placeholder="앱 검색" autocomplete="off" />
+          <label class="sr-only" for="sort">정렬</label>
+          <select id="sort">
+            <option value="name">이름순</option>
+            <option value="created">최신 등록순</option>
+            <option value="updated">최근 수정순</option>
+          </select>
+        </div>
       </div>
-      ${categoryChips(apps)}
-      <div class="toolbar">
-        <label class="sr-only" for="q">앱 검색</label>
-        <input class="search" id="q" type="search" placeholder="앱 이름·설명·태그로 검색" autocomplete="off" />
-        <label class="sr-only" for="sort">정렬</label>
-        <select id="sort">
-          <option value="name">이름순</option>
-          <option value="created">최신 등록순</option>
-          <option value="updated">최근 수정순</option>
-        </select>
-      </div>
+      ${cats.length ? `<div class="home-filters" role="group" aria-label="분야로 거르기">
+        <button type="button" data-filter="" aria-pressed="true">전체</button>
+        ${cats.map((c) => `<button type="button" data-filter="${attr(c.slug)}" aria-pressed="false">${esc(c.label)} <span>${c.count}</span></button>`).join('')}
+      </div>` : ''}
       ${apps.length
-        ? `<div class="grid" id="appGrid">${apps.map((a) => appCard(a, { site })).join('')}</div>
-           <p class="empty" id="gridEmpty" hidden>검색 조건에 맞는 앱이 없습니다.</p>`
-        : '<p class="empty card">아직 등록된 앱이 없습니다. 곧 정리해서 올리겠습니다.</p>'}
+        ? `<ul class="tiles" id="appGrid">${apps.map((a) => appTile(a)).join('')}</ul>
+           <div class="home-empty" id="gridEmpty" hidden>
+             <p>조건에 맞는 앱이 없습니다. 더 짧은 단어로 찾거나 분야를 바꿔 보세요.</p>
+             <button class="btn" type="button" data-reset>전체 앱 보기</button>
+           </div>`
+        : '<p class="empty">아직 등록된 앱이 없습니다. 곧 정리해서 올리겠습니다.</p>'}
       ${adSlot(site, { slot: site.adsense?.slotInline, className: 'ad-inline ad-after-apps' })}
     </section>
 
-    <section class="section split">
-      <div>
-        <h2>이 사이트는 무엇인가요</h2>
+    <section class="section home-split">
+      <h2>이 사이트는 무엇인가요</h2>
+      <div class="home-about">
         <p>설치도, 회원가입도 없이 브라우저에서 바로 쓰는 작은 도구들을 모아 둔 개인 사이트입니다. 파일 하나로 완결되는 웹앱만 올리기 때문에, 앱마다 주소 하나만 있으면 언제든 다시 열 수 있습니다.</p>
         <p>앱에 입력한 내용은 서버가 아니라 <strong>이용자의 브라우저에만</strong> 저장됩니다. 운영자를 포함해 누구도 그 내용을 볼 수 없고, 대신 기기를 바꾸면 자동으로 따라오지 않습니다. 중요한 기록은 각 앱의 내보내기 기능으로 백업하는 습관을 권합니다.</p>
-        <p>운영 방식과 앱을 만드는 기준은 <a href="/about">사이트 소개</a>에, 데이터 처리에 대한 설명은 <a href="/privacy">개인정보처리방침</a>에 정리해 두었습니다.</p>
-        <div class="actions">
-          <a class="btn" href="/apps">앱 전체 보기</a>
-          <a class="btn" href="/about">운영 방식 보기</a>
-        </div>
-      </div>
-      <div class="card aside-card">
         <h3>이런 앱을 올립니다</h3>
-        <ul class="checklist">
+        <ul class="home-criteria">
           <li>하루에 몇 번씩 쓰는 계산·정리 도구</li>
           <li>인터넷이 없어도 동작하는 단일 파일 앱</li>
           <li>입력한 값이 브라우저 밖으로 나가지 않는 앱</li>
           <li>휴대폰 화면에서도 쓸 수 있는 반응형 앱</li>
         </ul>
-        <p class="muted small">직접 만들고 점검한 앱만 등록합니다. 저작권이 불분명한 자료는 쓰지 않습니다.</p>
+        <p class="muted">직접 만들고 점검한 앱만 등록합니다. 저작권이 불분명한 자료는 쓰지 않습니다. 운영 방식과 앱을 만드는 기준은 <a href="/about">사이트 소개</a>에, 데이터 처리에 대한 설명은 <a href="/privacy">개인정보처리방침</a>에 정리해 두었습니다.</p>
       </div>
     </section>
 
     ${adSlot(site, { slot: site.adsense?.slotInline, className: 'ad-inline ad-after-about' })}
 
     <section class="section">
-      <div class="section-head">
+      <div class="home-head">
         <h2>읽어볼 만한 안내</h2>
-        <p class="section-desc">앱을 오래, 안전하게 쓰는 방법을 정리한 글입니다.</p>
+        <a class="home-more" href="/guide">가이드 전체 보기</a>
       </div>
-      <div class="grid guide-grid">
+      <ul class="home-guides">
         ${guides.map((g) => `
-          <article class="card guide-card">
-            <p class="muted small">${esc(formatDate(g.date))} · ${g.minutes}분</p>
+          <li>
             <h3><a href="/guide/${attr(g.slug)}">${esc(g.title)}</a></h3>
             <p>${esc(g.summary)}</p>
-            <a class="more" href="/guide/${attr(g.slug)}">읽기 →</a>
-          </article>`).join('')}
-      </div>
+            <p class="home-date">${esc(formatDate(g.date))}, ${g.minutes}분 분량</p>
+          </li>`).join('')}
+      </ul>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <h2>자주 묻는 질문</h2>
-        <p class="section-desc">앱을 처음 쓰는 분들이 가장 많이 묻는 내용을 모았습니다.</p>
-      </div>
-      <div class="faq">
+    <section class="section home-split">
+      <h2>자주 묻는 질문</h2>
+      <div class="home-faq">
         ${FAQ.map((item) => `<details><summary>${esc(item.q)}</summary><p>${esc(item.a)}</p></details>`).join('')}
       </div>
-      ${adSlot(site, { slot: site.adsense?.slotInline, className: 'ad-inline ad-after-faq' })}
     </section>
+    ${adSlot(site, { slot: site.adsense?.slotInline, className: 'ad-inline ad-after-faq' })}
 
     ${supportSection(site)}
 
-    <section class="section cta">
-      <div class="card cta-card">
+    <section class="section home-contact">
+      <div>
         <h2>앱에서 문제를 발견하셨나요?</h2>
         <p>어떤 앱의 어느 화면에서 무슨 일이 있었는지 알려 주시면 확인 후 반영합니다. 앱 제안도 환영합니다.</p>
-        <a class="btn primary" href="/contact">문의하기</a>
       </div>
+      <a class="btn primary" href="/contact">문의하기</a>
     </section>
   </div>
   ${FILTER_SCRIPT}
@@ -456,6 +500,7 @@ function homePage({ site, apps, guides = GUIDES }) {
     path: '/',
     body,
     nav: '',
+    bodyClass: 'home',
     ogImage: '/assets/og-home.png',
     jsonLd: [
       websiteJsonLd(site),
@@ -491,7 +536,7 @@ function appsPage({ site, apps }) {
     ${categoryChips(apps)}
     <div class="toolbar">
       <label class="sr-only" for="q">앱 검색</label>
-      <input class="search" id="q" type="search" placeholder="앱 이름·설명·태그로 검색" autocomplete="off" />
+      <input class="search" id="q" data-q type="search" placeholder="앱 이름·설명·태그로 검색" autocomplete="off" />
       <label class="sr-only" for="sort">정렬</label>
       <select id="sort">
         <option value="name">이름순</option>

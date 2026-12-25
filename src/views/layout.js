@@ -207,7 +207,7 @@ function layout({
     { href: '/apps', label: '앱 목록', key: 'apps' },
     { href: '/guide', label: '가이드', key: 'guide' },
     { href: '/about', label: '사이트 소개', key: 'about' },
-    { href: '/contact', label: '문의', key: 'contact' },
+    { href: '/board', label: '문의', key: 'contact' },
   ];
 
   return `<!doctype html>
@@ -277,7 +277,8 @@ ${body}
         <li><a href="/apps">앱 목록</a></li>
         <li><a href="/guide">가이드</a></li>
         <li><a href="/about">사이트 소개</a></li>
-        <li><a href="/contact">문의하기</a></li>
+        <li><a href="/board">문의게시판</a></li>
+        <li><a href="/contact">이메일 문의</a></li>
       </ul>
     </div>
     <div>
@@ -298,7 +299,7 @@ ${body}
     </div>
   </div>
   <div class="shell footer-bottom">
-    <p class="muted small">© ${new Date().getFullYear()} ${esc(site.name)}. 모든 앱과 글은 운영자가 직접 만들었습니다.</p>
+    <p class="muted small">© ${new Date().getFullYear()} ${esc(site.name)}. 모든 앱과 가이드 글은 운영자가 직접 만들었습니다.</p>
     <p class="muted small">이 사이트는 Google AdSense 등 제3자 광고를 통해 운영됩니다. 광고 게재 방식은 <a href="/privacy">개인정보처리방침</a>에서 확인할 수 있습니다.</p>
   </div>
 </footer>

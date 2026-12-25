@@ -10,6 +10,7 @@ const auth = require('./auth');
 const store = require('./store');
 const appService = require('./apps');
 const stats = require('./stats');
+const board = require('../src/board');
 const meta = require('../src/meta');
 const categories = require('../src/categories');
 const siteStore = require('../src/site-config');
@@ -51,6 +52,24 @@ async function readBody(request) {
     return { ...fields, _files: files };
   }
   return {};
+}
+
+/** 로그인 없이 받는 요청은 크기를 먼저 확인합니다 */
+async function readSmallJson(request, maxBytes = 64 * 1024) {
+  const tooBig = () => new HttpError(413, '내용이 너무 깁니다');
+  if (Number(request.headers.get('content-length')) > maxBytes) throw tooBig();
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body || []) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw tooBig();
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(await new Blob(chunks).text());
+  } catch {
+    return {};
+  }
 }
 
 /** /api/... 처리. 처리하지 않는 경로면 null 을 돌려줍니다. */
@@ -156,6 +175,25 @@ async function handleApi(request, env, url) {
         meta: site.banner.meta || null,
       },
     });
+  }
+
+  /* -------------------------------------------- 문의게시판 (공개 + 관리자) */
+  if (/^\/api\/(admin\/)?board(\/|$)/.test(path)) {
+    const result = await board.handleBoard(
+      {
+        db: env.STATS,
+        ip: auth.clientIp(request),
+        secret: await store.sessionSecret(env),
+        isAdmin: Boolean(await auth.currentUser(request, env)),
+      },
+      {
+        method,
+        path,
+        query: Object.fromEntries(url.searchParams),
+        body: method === 'GET' ? {} : await readSmallJson(request),
+      }
+    );
+    return result ? json(result.data, result.status) : null;
   }
 
   /* -------------------------------------------- 관리자 전용 */

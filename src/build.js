@@ -38,6 +38,7 @@ function renderSite({ site, apps }) {
   }
 
   out['about/index.html'] = pages.aboutPage({ site, apps: listed, guides: GUIDES });
+  out['board/index.html'] = pages.boardPage({ site });
   out['contact/index.html'] = pages.contactPage({ site });
   out['privacy/index.html'] = pages.policyPage({ site, doc: pages.privacyPolicy(site) });
   out['terms/index.html'] = pages.policyPage({ site, doc: pages.termsOfService(site) });
@@ -65,6 +66,7 @@ function renderPage(key, { site, apps = [] }) {
     case 'categories/index.html': return pages.categoriesPage({ site, apps: listed });
     case 'guide/index.html': return pages.guideIndexPage({ site, apps: listed, guides: GUIDES });
     case 'about/index.html': return pages.aboutPage({ site, apps: listed, guides: GUIDES });
+    case 'board/index.html': return pages.boardPage({ site });
     case 'contact/index.html': return pages.contactPage({ site });
     case 'privacy/index.html': return pages.policyPage({ site, doc: pages.privacyPolicy(site) });
     case 'terms/index.html': return pages.policyPage({ site, doc: pages.termsOfService(site) });
@@ -111,6 +113,7 @@ function isDynamicPageKey(key) {
     || key === 'apps/index.html'
     || key === 'categories/index.html'
     || key === 'about/index.html'
+    || key === 'board/index.html'
     || key === 'contact/index.html'
     || key === 'privacy/index.html'
     || key === 'terms/index.html'

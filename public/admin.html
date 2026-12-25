@@ -74,6 +74,14 @@
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
 
+.inq-list { display: grid; gap: 14px; margin: 18px 0; }
+.inq { padding: 18px 20px; }
+.inq h2 { margin: 6px 0 2px; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.inq-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 16px; }
+.inq-wait { color: var(--danger); font-weight: 700; }
+.inq-done { color: var(--ok); font-weight: 700; }
+.inq .form-footer { margin-top: 10px; }
+
 /* 대시보드 통계 */
 .view .dash-visits { margin-bottom: 22px; }
   .field[hidden] { display: none !important; }
@@ -165,6 +173,7 @@
       </ul>
       <p class="side-group" id="navOps">운영</p>
       <ul aria-labelledby="navOps">
+        <li><a class="side-link" href="#board" data-nav="board">문의게시판<span class="side-num is-alert" id="navWaiting" hidden></span></a></li>
         <li><a class="side-link" href="#ads" data-nav="ads">광고·통계</a></li>
         <li><a class="side-link" href="#password" data-nav="password">비밀번호</a></li>
       </ul>
@@ -642,6 +651,23 @@
     </form>
   </section>
     </div>
+    <div class="view" id="view-board" data-view="board" data-title="문의게시판" hidden>
+  <section class="card panel">
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+      <select id="inqFilter" style="width:auto" aria-label="문의 거르기">
+        <option value="all">전체 문의</option>
+        <option value="waiting">답변 대기</option>
+      </select>
+      <button class="btn small" type="button" id="inqRefresh">새로고침</button>
+      <div class="spacer"></div>
+      <a class="btn small" href="/board" target="_blank" rel="noopener">게시판 보기</a>
+    </div>
+    <p class="hint" style="margin:12px 0 0">비밀글에 단 답변은 글 비밀번호를 아는 작성자만 볼 수 있습니다. 공개 글의 답변은 누구나 봅니다.</p>
+  </section>
+  <div id="inqList" class="inq-list"></div>
+  <div class="row" id="inqPager" style="align-items:center;justify-content:center;gap:12px" hidden></div>
+    </div>
+
     <div class="view" id="view-password" data-view="password" data-title="비밀번호" hidden>
   <section class="card panel">
     <p class="hint">
@@ -970,7 +996,7 @@ for (const [key, id] of Object.entries(FORMS)) {
 }
 let leaving = false;
 window.addEventListener('beforeunload', (e) => {
-  if (!leaving && dirtyKeys().length) e.preventDefault();
+  if (!leaving && (dirtyKeys().length || inqDraftDirty())) e.preventDefault();
 });
 
 let categoriesCache = [];
@@ -1428,7 +1454,7 @@ document.getElementById('editSave').addEventListener('click', async () => {
 });
 
 document.getElementById('logout').addEventListener('click', async () => {
-  if (dirtyKeys().length && !confirm('저장하지 않은 내용이 있습니다. 로그아웃할까요?')) return;
+  if ((dirtyKeys().length || inqDraftDirty()) && !confirm('저장하지 않은 내용이 있습니다. 로그아웃할까요?')) return;
   leaving = true;
   await fetch('/auth/logout', { method: 'POST' });
   location.href = '/';
@@ -2316,6 +2342,100 @@ async function loadDashboard() {
   }
 }
 
+// ------------------------------------------------------------- 문의게시판
+
+const inqList = document.getElementById('inqList');
+const inqFilter = document.getElementById('inqFilter');
+let inqPage = 1;
+
+function inqDraftDirty() {
+  return [...inqList.querySelectorAll('textarea')].some((el) => el.value !== el.defaultValue);
+}
+
+async function loadInquiries() {
+  let data;
+  try {
+    data = await api(`/api/admin/board?filter=${inqFilter.value}&page=${inqPage}`);
+  } catch (err) {
+    inqList.innerHTML = `<p class="muted">문의를 불러오지 못했습니다: ${esc(err.message)}</p>`;
+    return;
+  }
+  inqPage = data.page;
+  const badge = document.getElementById('navWaiting');
+  badge.hidden = !data.waiting;
+  badge.innerHTML = `${data.waiting}<span class="sr-only">개 답변 대기</span>`;
+  inqList.innerHTML = data.items.map((q) => `
+    <article class="card inq" data-id="${q.id}" data-title="${esc(q.title)}">
+      <div class="muted small"><span class="${q.repliedAt ? 'inq-done' : 'inq-wait'}">${q.repliedAt ? '답변 완료' : '답변 대기'}</span> · ${esc(q.category)} · ${q.secret ? '비밀글' : '공개 글'}</div>
+      <h2>${esc(q.title)}</h2>
+      <div class="muted small">${esc(q.name)} · ${new Date(q.createdAt).toLocaleString('ko-KR')}</div>
+      <div class="inq-text">${esc(q.content)}</div>
+      <div class="field">
+        <label for="inq_${q.id}">답변</label>
+        <textarea id="inq_${q.id}" rows="4" maxlength="3000">${esc(q.reply || '')}</textarea>
+      </div>
+      <div class="form-footer">
+        <button class="btn primary small" type="button" data-inq="reply">${q.reply ? '답변 수정' : '답변 등록'}</button>
+        ${q.secret ? '' : '<button class="btn small" type="button" data-inq="secret">비밀글로 바꾸기</button>'}
+        <div class="spacer"></div>
+        <button class="btn danger small" type="button" data-inq="delete">삭제</button>
+      </div>
+    </article>`).join('') || `<p class="muted">${inqFilter.value === 'waiting' ? '답변을 기다리는 문의가 없습니다.' : '아직 문의가 없습니다.'}</p>`;
+  const pager = document.getElementById('inqPager');
+  pager.hidden = data.pages < 2;
+  pager.innerHTML = `
+    <button class="btn small" type="button" data-go="${inqPage - 1}"${inqPage <= 1 ? ' disabled' : ''}>이전</button>
+    <span>${inqPage} / ${data.pages}</span>
+    <button class="btn small" type="button" data-go="${inqPage + 1}"${inqPage >= data.pages ? ' disabled' : ''}>다음</button>`;
+}
+
+/** 목록을 다시 그리면 쓰던 답변이 사라지므로 먼저 묻습니다 */
+function inqCanReload() {
+  return !inqDraftDirty() || confirm('저장하지 않은 답변이 있습니다. 버리고 계속할까요?');
+}
+
+inqList.addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-inq]');
+  if (!button) return;
+  const card = button.closest('.inq');
+  const { id, title } = card.dataset;
+  const area = card.querySelector('textarea');
+  const act = button.dataset.inq;
+  if (act === 'delete' && !confirm(`"${title}" 문의를 완전히 삭제합니다. 되돌릴 수 없습니다.`)) return;
+  if (act === 'secret' && !confirm(`"${title}" 문의를 비밀글로 바꿀까요? 다시 공개로 되돌릴 수 없습니다.`)) return;
+  // 다른 문의에 쓰던 답변은 그대로 두도록, 이 문의의 입력만 저장된 것으로 봅니다
+  const others = [...inqList.querySelectorAll('textarea')].filter((el) => el !== area && el.value !== el.defaultValue);
+  const drafts = others.map((el) => [el.id, el.value]);
+  if (act === 'secret' && area.value !== area.defaultValue) drafts.push([area.id, area.value]);
+  button.disabled = true;
+  try {
+    if (act === 'reply') await api(`/api/admin/board/${id}/reply`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reply: area.value }) });
+    if (act === 'secret') await api(`/api/admin/board/${id}/secret`, { method: 'PUT' });
+    if (act === 'delete') await api(`/api/admin/board/${id}`, { method: 'DELETE' });
+    say({ reply: '답변을 저장했습니다', secret: '비밀글로 바꿨습니다', delete: '문의를 삭제했습니다' }[act]);
+    await loadInquiries();
+    for (const [key, value] of drafts) {
+      const el = document.getElementById(key);
+      if (el) el.value = value;
+    }
+  } catch (err) {
+    button.disabled = false;
+    say(err.message, 'err');
+  }
+});
+inqFilter.addEventListener('change', () => {
+  if (!inqCanReload()) { inqFilter.value = inqFilter.value === 'all' ? 'waiting' : 'all'; return; }
+  inqPage = 1;
+  loadInquiries();
+});
+document.getElementById('inqRefresh').addEventListener('click', () => { if (inqCanReload()) loadInquiries(); });
+document.getElementById('inqPager').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-go]');
+  if (!button || !inqCanReload()) return;
+  inqPage = Number(button.dataset.go);
+  loadInquiries();
+});
+
 const dashRangeEl = document.getElementById('dashRange');
 if (dashRangeEl) dashRangeEl.addEventListener('change', loadDashboard);
 const dashRefreshEl = document.getElementById('dashRefresh');
@@ -2331,6 +2451,7 @@ loadCategories()
   .then(loadSite)
   .catch((err) => say(err.message, 'err'));
 loadDashboard();
+loadInquiries();
 </script>
 </body>
 </html>

@@ -4,6 +4,8 @@ data/admin.json
 data/admin.json.tmp
 # 로컬 미리보기 방문 통계(배포는 D1 사용)
 data/views.jsonl
+# 로컬 문의게시판(배포는 D1 사용, 개인정보 포함)
+data/board.sqlite*
 uploads/*
 !uploads/.gitkeep
 .trash/

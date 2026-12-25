@@ -12,6 +12,8 @@ uploads/*
 .DS_Store
 *.log
 dist/
+# 빌드 때 git 기록으로 만드는 업데이트 내역
+.generated/
 .wrangler/
 
 # 로컬 "기본 로고 백업"(관리자 로고 되돌리기용, 저장소에는 기본 로고만)

@@ -11,6 +11,8 @@ const store = require('./store');
 const appService = require('./apps');
 const stats = require('./stats');
 const board = require('../src/board');
+const updates = require('../src/updates');
+const siteUpdates = require('../.generated/updates.json'); // npm run build:static 이 만듭니다
 const meta = require('../src/meta');
 const categories = require('../src/categories');
 const siteStore = require('../src/site-config');
@@ -199,6 +201,10 @@ async function handleApi(request, env, url) {
   /* -------------------------------------------- 관리자 전용 */
   const user = await auth.currentUser(request, env);
   if (!user) throw new HttpError(401, '로그인이 필요합니다');
+
+  if (path === '/api/admin/updates' && method === 'GET') {
+    return json(updates.buildUpdates(siteUpdates, await store.readApps(env)));
+  }
 
   if (path === '/api/stats' && method === 'GET') {
     const days = Number(url.searchParams.get('days') || 30);

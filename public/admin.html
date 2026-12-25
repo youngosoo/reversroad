@@ -83,6 +83,21 @@
 .inq-done { color: var(--ok); font-weight: 700; }
 .inq .form-footer { margin-top: 10px; }
 
+.upd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+.upd-tabs button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); font-size: 0.875rem; cursor: pointer; }
+.upd-tabs button:hover { border-color: var(--accent); }
+.upd-tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-weight: 700; }
+.upd-group { padding: 18px 20px; margin-bottom: 16px; }
+.upd-group h2 { margin: 0 0 8px; font-size: 1.0625rem; }
+.upd-list { list-style: none; margin: 0; padding: 0; }
+.upd-list li { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 4px 12px; margin: 0; padding: 11px 0; border-top: 1px solid var(--border); }
+.upd-list time { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.upd-list summary { cursor: pointer; }
+.upd-list .upd-title { font-weight: 600; overflow-wrap: anywhere; }
+.upd-detail { margin-top: 8px; color: var(--text-soft); font-size: 0.875rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.upd-group > .btn { margin-top: 8px; }
+@media (max-width: 600px) { .upd-list li { grid-template-columns: minmax(0, 1fr); } }
+
 /* 대시보드 통계 */
 .view .dash-visits { margin-bottom: 22px; }
   .field[hidden] { display: none !important; }
@@ -175,6 +190,7 @@
       <p class="side-group" id="navOps">운영</p>
       <ul aria-labelledby="navOps">
         <li><a class="side-link" href="#board" data-nav="board">문의게시판<span class="side-num is-alert" id="navWaiting" hidden></span></a></li>
+        <li><a class="side-link" href="#updates" data-nav="updates">업데이트</a></li>
         <li><a class="side-link" href="#ads" data-nav="ads">광고·통계</a></li>
         <li><a class="side-link" href="#password" data-nav="password">비밀번호</a></li>
       </ul>
@@ -667,6 +683,12 @@
   </section>
   <div id="inqList" class="inq-list"></div>
   <div class="row" id="inqPager" style="align-items:center;justify-content:center;gap:12px" hidden></div>
+    </div>
+
+    <div class="view" id="view-updates" data-view="updates" data-title="업데이트" hidden>
+  <p class="hint" id="updSummary" role="status">불러오는 중…</p>
+  <div class="upd-tabs" id="updTabs" role="group" aria-label="분류로 거르기"></div>
+  <div id="updGroups"></div>
     </div>
 
     <div class="view" id="view-password" data-view="password" data-title="비밀번호" hidden>
@@ -2441,6 +2463,53 @@ document.getElementById('inqPager').addEventListener('click', (e) => {
   loadInquiries();
 });
 
+// ------------------------------------------------------------- 업데이트 내역
+
+const UPD_PREVIEW = 5; // 전체 보기에서 분류마다 보여 줄 개수
+let updData = null;
+let updFilter = '';
+
+async function loadUpdates() {
+  const summary = document.getElementById('updSummary');
+  try {
+    updData = await api('/api/admin/updates');
+    summary.textContent = updData.total
+      ? `모두 ${updData.total}건 · 최근 업데이트 ${dateOnly(updData.latest)}`
+      : '아직 업데이트 내역이 없습니다.';
+    renderUpdates();
+  } catch (err) {
+    summary.textContent = `업데이트 내역을 불러오지 못했습니다: ${err.message}`;
+  }
+}
+
+function renderUpdates() {
+  const { groups, total } = updData;
+  document.getElementById('updTabs').innerHTML = [{ name: '', label: '전체', count: total }, ...groups.map((g) => ({ name: g.name, label: g.name, count: g.items.length }))]
+    .map((t) => `<button type="button" data-upd="${esc(t.name)}" aria-pressed="${t.name === updFilter}">${esc(t.label)} ${t.count}</button>`).join('');
+  document.getElementById('updGroups').innerHTML = groups.filter((g) => !updFilter || g.name === updFilter).map((g) => {
+    const items = updFilter ? g.items : g.items.slice(0, UPD_PREVIEW);
+    return `
+    <section class="card upd-group">
+      <h2>${esc(g.name)} <span class="muted">${g.items.length}</span></h2>
+      <ul class="upd-list">${items.map((u) => `
+        <li><time datetime="${esc(u.date)}">${dateOnly(u.date)}</time>${u.detail
+    ? `<details><summary class="upd-title">${esc(u.title)}</summary><div class="upd-detail">${esc(u.detail)}</div></details>`
+    : `<span class="upd-title">${esc(u.title)}</span>`}</li>`).join('')}
+      </ul>
+      ${items.length < g.items.length ? `<button class="btn small" type="button" data-upd="${esc(g.name)}">${esc(g.name)} ${g.items.length}건 모두 보기</button>` : ''}
+    </section>`;
+  }).join('');
+}
+
+document.getElementById('view-updates').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-upd]');
+  if (!button) return;
+  updFilter = button.dataset.upd;
+  renderUpdates();
+  // 다시 그리면서 사라진 초점을 고른 분류 버튼으로 옮깁니다
+  document.querySelector('#updTabs [aria-pressed="true"]').focus();
+});
+
 const dashRangeEl = document.getElementById('dashRange');
 if (dashRangeEl) dashRangeEl.addEventListener('change', loadDashboard);
 const dashRefreshEl = document.getElementById('dashRefresh');
@@ -2457,6 +2526,7 @@ loadCategories()
   .catch((err) => say(err.message, 'err'));
 loadDashboard();
 loadInquiries();
+loadUpdates();
 </script>
 </body>
 </html>

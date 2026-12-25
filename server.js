@@ -3,6 +3,8 @@
 require('dotenv').config();
 
 const path = require('path');
+const { promisify } = require('util');
+const execFile = promisify(require('child_process').execFile);
 const crypto = require('crypto');
 const express = require('express');
 const fsp = require('fs/promises');
@@ -24,6 +26,7 @@ const { logoUrl, bannerUrl } = require('./src/assets');
 const passwordStore = require('./src/password');
 const seo = require('./src/seo');
 const localStats = require('./src/local-stats');
+const updates = require('./src/updates');
 const board = require('./src/board');
 const { openBoard } = require('./src/local-board');
 const pages = require('./src/views/pages');
@@ -248,6 +251,18 @@ app.get('/api/apps/:id/download', auth.requireAuth, async (req, res, next) => {
 });
 
 // ---------------- 방문 통계 (관리자 대시보드) ----------------
+
+// 관리자 "업데이트" 메뉴 — 사이트 변경(git 기록)과 앱 등록·수정 내역
+app.get('/api/admin/updates', auth.requireAuth, async (req, res, next) => {
+  try {
+    const history = await execFile('git', updates.GIT_ARGS, { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 })
+      .then(({ stdout }) => updates.parseLog(stdout))
+      .catch(() => []); // git 저장소가 아니면 앱 내역만 보여 줍니다
+    res.json(updates.buildUpdates(history, await manifest.readApps()));
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.get('/api/stats', auth.requireAuth, async (req, res, next) => {
   try {

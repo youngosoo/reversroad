@@ -672,7 +672,7 @@ app.use(async (req, res, next) => {
 });
 
 app.use(express.static(PUBLIC_DIR, { extensions: ['html'] }));
-// 업로드된 앱 화면에 광고 코드를 끼워 넣어 내보냅니다 (파일은 그대로 두고 응답만 가공)
+// 업로드된 앱 화면에 광고·통계 코드를 끼워 넣어 내보냅니다 (파일은 그대로 두고 응답만 가공)
 app.get([/^\/apps\/([a-z0-9-]+)\/$/i, /^\/apps\/([a-z0-9-]+)\/([^/]+\.html?)$/i], async (req, res, next) => {
   try {
     const slug = String(req.params[0]);
@@ -680,17 +680,21 @@ app.get([/^\/apps\/([a-z0-9-]+)\/$/i, /^\/apps\/([a-z0-9-]+)\/([^/]+\.html?)$/i]
     if (!/^[a-z0-9-]{1,64}$/.test(slug) || rel.includes('..')) return next();
     const site = await currentSite(req);
     const ads = site.adsense || {};
-    if (ads.inApps === false) return next();
     const target = path.join(APPS_DIR, slug, rel);
     if (!target.startsWith(APPS_DIR)) return next();
     let html = secrets.cleanHtml(await fsp.readFile(target, 'utf8')).html;
-    html = miniappAds.injectAppMeta(html, { app: await manifest.getApp(slug), site });
+    const app = await manifest.getApp(slug);
+    html = miniappAds.injectAppMeta(html, { app, site });
+    html = miniappAds.injectAppAnalytics(html, { app, site });
     html = miniappAds.injectAppBanner(html, { site });
-    res.type('html').send(miniappAds.injectAppAds(html, {
-      client: ads.client,
-      slot: ads.slotDisplay || ads.slotInline,
-      adtest: Boolean(site.adsPreview),
-    }));
+    if (ads.inApps !== false) {
+      html = miniappAds.injectAppAds(html, {
+        client: ads.client,
+        slot: ads.slotDisplay || ads.slotInline,
+        adtest: Boolean(site.adsPreview),
+      });
+    }
+    res.type('html').send(html);
   } catch {
     next();
   }

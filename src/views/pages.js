@@ -890,6 +890,15 @@ function boardPage({ site }) {
               <input id="bf_password" name="password" type="password" minlength="${BOARD_LIMITS.passwordMin}" maxlength="${BOARD_LIMITS.passwordMax}" autocomplete="new-password" aria-describedby="bf_passwordHint" required />
             </div>
             <p class="muted small field full" id="bf_passwordHint">비밀번호는 ${BOARD_LIMITS.passwordMin}자 이상입니다. 비밀글을 열거나 글을 지울 때 필요하며, 잊으면 찾을 수 없습니다.</p>
+            <div class="field">
+              <label for="bf_phone">전화번호 <span class="muted">(선택)</span></label>
+              <input id="bf_phone" name="phone" type="tel" inputmode="tel" maxlength="13" placeholder="010-1234-5678" autocomplete="tel-national" aria-describedby="bf_contactHint" />
+            </div>
+            <div class="field">
+              <label for="bf_email">이메일 <span class="muted">(선택)</span></label>
+              <input id="bf_email" name="email" type="email" maxlength="${BOARD_LIMITS.email}" placeholder="name@example.com" autocomplete="email" aria-describedby="bf_contactHint" />
+            </div>
+            <p class="muted small field full" id="bf_contactHint">전화번호와 이메일은 공개 글에서도 다른 방문자에게 보이지 않고, 운영자만 확인합니다.</p>
             <div class="field full">
               <label for="bf_title">제목</label>
               <input id="bf_title" name="title" type="text" maxlength="${BOARD_LIMITS.title}" required />
@@ -903,7 +912,7 @@ function boardPage({ site }) {
           <label class="board-check"><input type="checkbox" name="secret" checked aria-describedby="boardSecretHint" /> 비밀글로 남기기</label>
           <p class="muted small board-check-hint" id="boardSecretHint"></p>
           <label class="board-check"><input type="checkbox" name="agree" required /> 개인정보 수집·이용에 동의합니다 (필수)</label>
-          <p class="muted small board-check-hint">답변을 위해 이름, 글 비밀번호, 문의 내용을 글이 삭제될 때까지 보관합니다. 동의하지 않으면 게시판에 글을 쓸 수 없습니다. <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a></p>
+          <p class="muted small board-check-hint">답변을 위해 이름, 글 비밀번호, 문의 내용과 선택해서 적은 전화번호·이메일을 글이 삭제될 때까지 보관합니다. 동의하지 않으면 게시판에 글을 쓸 수 없습니다. <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a></p>
           <div class="board-trap" aria-hidden="true"><label>비워 두세요 <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
           <p class="board-error" role="alert"></p>
           <div class="board-actions"><button class="btn primary" type="submit">등록하기</button><a class="btn" href="#list">취소</a></div>

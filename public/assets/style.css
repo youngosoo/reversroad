@@ -231,7 +231,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 
 /* 폼 요소 */
 input, select, textarea, button { font: inherit; color: inherit; }
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], input[type="date"], input[type="password"], textarea, select {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="tel"], input[type="url"], input[type="date"], input[type="password"], textarea, select {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border-strong);

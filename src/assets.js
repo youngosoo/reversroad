@@ -13,7 +13,7 @@ const crypto = require('crypto');
 // Cloudflare Worker 번들에는 __dirname 이 없습니다. 있을 때만 경로를 계산합니다.
 const HAS_FS = typeof __dirname !== 'undefined';
 // Worker(배포)에는 파일 해시가 없으므로 CSS 등을 수정할 때 이 값을 올려 캐시를 갱신합니다.
-const WORKER_ASSET_VERSION = '20261226d';
+const WORKER_ASSET_VERSION = '20261226e';
 const ASSETS_DIR = HAS_FS ? path.join(__dirname, '..', 'public', 'assets') : '';
 const CANDIDATES = ['logo.png', 'logo.jpg', 'logo.jpeg', 'logo.webp', 'logo.svg'];
 const TTL_MS = 5000;

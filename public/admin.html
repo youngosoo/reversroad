@@ -78,6 +78,7 @@
 .inq { padding: 18px 20px; }
 .inq h2 { margin: 6px 0 2px; font-size: 1.0625rem; overflow-wrap: anywhere; }
 .inq-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 16px; }
+.inq-contact { margin-top: 6px; overflow-wrap: anywhere; }
 .inq-wait { color: var(--danger); font-weight: 700; }
 .inq-done { color: var(--ok); font-weight: 700; }
 .inq .form-footer { margin-top: 10px; }
@@ -2369,6 +2370,10 @@ async function loadInquiries() {
       <div class="muted small"><span class="${q.repliedAt ? 'inq-done' : 'inq-wait'}">${q.repliedAt ? '답변 완료' : '답변 대기'}</span> · ${esc(q.category)} · ${q.secret ? '비밀글' : '공개 글'}</div>
       <h2>${esc(q.title)}</h2>
       <div class="muted small">${esc(q.name)} · ${new Date(q.createdAt).toLocaleString('ko-KR')}</div>
+      ${q.phone || q.email ? `<div class="small inq-contact">${[
+        q.phone && `전화 <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a>`,
+        q.email && `이메일 <a href="mailto:${esc(q.email)}">${esc(q.email)}</a>`,
+      ].filter(Boolean).join(' · ')}</div>` : ''}
       <div class="inq-text">${esc(q.content)}</div>
       <div class="field">
         <label for="inq_${q.id}">답변</label>

@@ -17,6 +17,11 @@ function openBoard() {
   fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
   const sqlite = new DatabaseSync(path.join(ROOT, 'data', 'board.sqlite'));
   sqlite.exec(fs.readFileSync(path.join(ROOT, 'worker', 'board-schema.sql'), 'utf8'));
+  // 연락처 칸이 없던 때 만든 파일이면 칸을 추가합니다
+  const columns = sqlite.prepare('PRAGMA table_info(inquiries)').all().map((c) => c.name);
+  for (const name of ['phone', 'email']) {
+    if (!columns.includes(name)) sqlite.exec(`ALTER TABLE inquiries ADD COLUMN ${name} TEXT`);
+  }
   const wrap = (sql, args = []) => ({
     bind: (...next) => wrap(sql, next),
     all: async () => ({ results: sqlite.prepare(sql).all(...args) }),

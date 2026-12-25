@@ -8,6 +8,7 @@
  *
  * - 공개 API 는 비밀글의 제목·내용·이름을 절대 내보내지 않습니다.
  *   비밀글은 작성 비밀번호를 맞혀야 열립니다.
+ * - 전화번호·이메일은 관리자에게만 그대로 보이고, 작성자가 비밀번호로 열면 가린 값만 보입니다.
  * - 관리자 API(/api/admin/board…)는 로그인한 관리자만 씁니다.
  */
 
@@ -15,7 +16,7 @@ const { HttpError } = require('./meta');
 
 const CATEGORIES = ['앱 오류', '결과 오류', '콘텐츠 정정', '앱 제안', '광고·제휴', '개인정보', '기타'];
 const ALWAYS_SECRET = new Set(['개인정보']);
-const LIMITS = { name: 20, title: 80, content: 3000, reply: 3000, passwordMin: 6, passwordMax: 64 };
+const LIMITS = { name: 20, title: 80, content: 3000, reply: 3000, email: 100, passwordMin: 6, passwordMax: 64 };
 const PAGE_SIZE = 15;
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -37,6 +38,26 @@ function field(value, label, max, options) {
   return text;
 }
 
+/** 전화번호(선택) → 010-1234-5678 꼴로 맞춥니다 */
+function parsePhone(value) {
+  const text = clean(value);
+  if (!text) return null;
+  const digits = text.replace(/[\s.()-]/g, '');
+  const match = digits.match(/^(02|0\d{2})(\d{3,4})(\d{4})$/);
+  if (!match) throw new HttpError(400, '전화번호를 010-1234-5678 형식으로 입력해 주세요');
+  return match.slice(1).join('-');
+}
+
+/** 이메일(선택) */
+function parseEmail(value) {
+  const text = clean(value);
+  if (!text) return null;
+  if (text.length > LIMITS.email || !/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(text)) {
+    throw new HttpError(400, '이메일을 name@example.com 형식으로 입력해 주세요');
+  }
+  return text;
+}
+
 function parseInquiry(body) {
   const category = CATEGORIES.includes(body.category) ? body.category : null;
   if (!category) throw new HttpError(400, '문의 종류를 골라 주세요');
@@ -47,6 +68,8 @@ function parseInquiry(body) {
   const inquiry = {
     category,
     name: field(body.name, '이름을', LIMITS.name),
+    phone: parsePhone(body.phone),
+    email: parseEmail(body.email),
     title: field(body.title, '제목을', LIMITS.title),
     content: field(body.content, '내용을', LIMITS.content, { multiline: true }),
     secret: ALWAYS_SECRET.has(category) || body.secret !== false,
@@ -119,6 +142,9 @@ const maskName = (name) => {
   return chars[0] + '*'.repeat(Math.max(1, Math.min(chars.length - 1, 3)));
 };
 
+const maskPhone = (phone) => phone && phone.replace(/-\d+-/, (mid) => `-${'*'.repeat(mid.length - 2)}-`);
+const maskEmail = (email) => email && email.replace(/^(.{1,2}).*@/, '$1***@');
+
 function summary(row) {
   const secret = Boolean(row.secret);
   return {
@@ -145,6 +171,10 @@ function detail(row) {
     repliedAt: row.replied_at || null,
   };
 }
+
+/** 비밀번호로 연 작성자에게는 맞게 적었는지 알아볼 만큼만 보여 줍니다 */
+const authorDetail = (row) => ({ ...detail(row), phone: maskPhone(row.phone), email: maskEmail(row.email) });
+const adminDetail = (row) => ({ ...detail(row), phone: row.phone, email: row.email });
 
 async function findRow(db, id) {
   const row = await db.prepare('SELECT * FROM inquiries WHERE id = ?').bind(id).first();
@@ -186,8 +216,8 @@ async function handlePublic(ctx, method, rest, body, query) {
     await hit(db, `write:${who}`, 3, 10 * MINUTE, '문의를 연속으로 많이 남기셨습니다. 10분 뒤에 다시 시도해 주세요');
     await hit(db, 'write:all', 200, DAY, '오늘은 문의를 더 받을 수 없습니다. 이메일로 보내 주세요');
     const res = await db
-      .prepare('INSERT INTO inquiries (created_at, category, name, title, content, secret, pass_hash) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(Date.now(), inquiry.category, inquiry.name, inquiry.title, inquiry.content, inquiry.secret ? 1 : 0, await hashPassword(inquiry.password))
+      .prepare('INSERT INTO inquiries (created_at, category, name, title, content, secret, pass_hash, phone, email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(Date.now(), inquiry.category, inquiry.name, inquiry.title, inquiry.content, inquiry.secret ? 1 : 0, await hashPassword(inquiry.password), inquiry.phone, inquiry.email)
       .run();
     return ok({ id: Number(res.meta.last_row_id), secret: inquiry.secret }, 201);
   }
@@ -203,7 +233,7 @@ async function handlePublic(ctx, method, rest, body, query) {
   if (match[2] && method === 'POST') {
     const row = await findRow(db, id);
     await unlock(ctx, row, body.password);
-    if (match[2] === '/open') return ok({ item: detail(row) });
+    if (match[2] === '/open') return ok({ item: authorDetail(row) });
     await db.prepare('DELETE FROM inquiries WHERE id = ?').bind(id).run();
     return ok({ ok: true });
   }
@@ -221,7 +251,7 @@ async function handleAdmin({ db }, method, rest, body, query) {
       .prepare(`SELECT * FROM inquiries ${waitingOnly ? 'WHERE replied_at IS NULL' : ''} ORDER BY id DESC LIMIT ? OFFSET ?`)
       .bind(size, (page - 1) * size)
       .all();
-    return ok({ items: results.map(detail), total: counts.total, waiting: counts.waiting, page, pages });
+    return ok({ items: results.map(adminDetail), total: counts.total, waiting: counts.waiting, page, pages });
   }
 
   const match = rest.match(/^\/(\d{1,12})(\/reply|\/secret)?$/);
@@ -232,7 +262,7 @@ async function handleAdmin({ db }, method, rest, body, query) {
     const reply = field(body.reply, '답변을', LIMITS.reply, { multiline: true });
     await findRow(db, id);
     await db.prepare('UPDATE inquiries SET reply = ?, replied_at = ? WHERE id = ?').bind(reply, Date.now(), id).run();
-    return ok({ item: detail(await findRow(db, id)) });
+    return ok({ item: adminDetail(await findRow(db, id)) });
   }
   // 개인정보가 적힌 공개 글을 가릴 때 씁니다. 비밀글을 공개로 되돌리는 기능은 두지 않습니다.
   if (match[2] === '/secret' && method === 'PUT') {

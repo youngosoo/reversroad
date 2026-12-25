@@ -106,6 +106,7 @@
         <p class="board-head"><span class="board-cat">${esc(item.category)}</span>${state(item.repliedAt)}${item.secret ? `<span class="board-secret">${lock}비밀글</span>` : ''}</p>
         <h2 tabindex="-1">${esc(item.title)}</h2>
         <p class="board-meta">${esc(item.name)} · ${date(item.createdAt)}</p>
+        ${item.phone || item.email ? `<p class="board-meta">남긴 연락처: ${esc([item.phone, item.email].filter(Boolean).join(' · '))}</p>` : ''}
         <div class="board-text">${esc(item.content)}</div>
         ${item.reply ? `<section class="board-reply"><h3>운영자 답변 <span class="board-meta">${date(item.repliedAt)}</span></h3><div class="board-text">${esc(item.reply)}</div></section>` : ''}
       </article>
@@ -188,6 +189,7 @@
   const category = form.elements.category;
   const secret = form.elements.secret;
   const content = form.elements.content;
+  const phone = form.elements.phone;
 
   function syncSecret() {
     const forced = category.value === '개인정보';
@@ -202,6 +204,16 @@
     document.getElementById('boardLength').textContent = `${[...content.value].length}/${content.maxLength}자`;
   });
 
+  // 숫자만 눌러도 010-1234-5678 꼴이 되게 합니다 (중간을 고치는 중에는 건드리지 않음)
+  phone.addEventListener('input', () => {
+    if (phone.selectionStart !== phone.value.length) return;
+    const digits = phone.value.replace(/\D/g, '').slice(0, 11);
+    const head = digits.startsWith('02') ? 2 : 3;
+    const rest = digits.slice(head, head === 2 ? 10 : 11);
+    const mid = rest.length > 7 ? 4 : 3;
+    phone.value = [digits.slice(0, head), rest.slice(0, mid), rest.slice(mid)].filter(Boolean).join('-');
+  });
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const error = form.querySelector('.board-error');
@@ -211,6 +223,8 @@
         const saved = await call('/api/board', {
           category: category.value,
           name: form.elements.name.value,
+          phone: phone.value,
+          email: form.elements.email.value,
           password: form.elements.password.value,
           title: form.elements.title.value,
           content: content.value,

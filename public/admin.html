@@ -43,7 +43,7 @@
 .menu-btn { display: none; }
 .side-backdrop { display: none; }
 
-.dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 22px; }
 .dash-stat { display: grid; gap: 2px; padding: 16px 18px; color: var(--text); text-decoration: none; }
 .dash-stat:hover { border-color: var(--accent); text-decoration: none; }
 .dash-stat span { font-size: 0.8125rem; color: var(--muted); }
@@ -73,6 +73,73 @@
   #notice { right: 16px; bottom: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+/* 대시보드 통계 */
+.view .dash-visits { margin-bottom: 22px; }
+  .field[hidden] { display: none !important; }
+  .dash-kpis-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+  @media (max-width: 980px) { .dash-kpis-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .dash-kpi { position: relative; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); min-width: 0; }
+  .dash-kpi b { display: block; font-size: 1.55rem; line-height: 1.1; letter-spacing: -0.02em; }
+  .dash-kpi span { font-size: 0.72rem; color: var(--muted); }
+  .dash-kpi .trend { position: absolute; top: 9px; right: 10px; font-size: 0.7rem; color: var(--muted); }
+  .dash-kpi .spark { margin-top: 8px; }
+  .dash-kpi .spark svg { width: 100%; height: 24px; display: block; }
+  .dash-nav { display: flex; gap: 4px; overflow-x: auto; margin: 14px 0; border-bottom: 1px solid var(--border); }
+  .dash-tab { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-soft); font: inherit; font-size: 0.875rem; white-space: nowrap; cursor: pointer; }
+  .dash-tab:hover { color: var(--accent); }
+  .dash-tab.is-active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .dash-tab .nav-badge { margin-left: auto; font-size: 0.68rem; padding: 1px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-weight: 400; }
+  .dash-tab .nav-badge:empty { display: none; }
+  .dash-tab .nav-badge.bad { border-color: var(--danger); color: var(--danger); }
+  .dash-main { min-width: 0; }
+  .dash-panel { display: none; }
+  .dash-panel.is-active { display: block; }
+  .dash-layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+  .dash-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--surface-2); min-width: 0; }
+  .col-12 { grid-column: span 12; }
+  .col-8 { grid-column: span 8; }
+  .col-7 { grid-column: span 7; }
+  .col-5 { grid-column: span 5; }
+  .col-4 { grid-column: span 4; }
+  @media (max-width: 980px) { .col-8, .col-7, .col-5, .col-4 { grid-column: span 12; } }
+  .dash-card h3 { margin: 0 0 10px; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dash-badge { font-size: 0.65rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 1px 7px; }
+  .dash-legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
+  .dash-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  .dash-chart svg { width: 100%; height: auto; display: block; }
+  .dash-sub { font-size: 0.72rem; color: var(--muted); margin: 12px 0 5px; letter-spacing: 0.02em; }
+  .dash-sub:first-child { margin-top: 0; }
+  .bar-row { display: grid; grid-template-columns: minmax(70px, 1.1fr) minmax(50px, 2fr) auto; gap: 8px; align-items: center; font-size: 0.8125rem; margin: 6px 0; }
+  .bar-track { height: 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+  .bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+  .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-value { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.75rem; text-align: right; }
+  .donut-wrap { display: flex; align-items: center; gap: 16px; }
+  .donut { width: 118px; height: 118px; flex: 0 0 auto; }
+  .donut-legend { display: grid; gap: 5px; font-size: 0.78rem; min-width: 0; margin: 0; padding: 0; }
+  .donut-legend li { display: flex; align-items: center; gap: 6px; list-style: none; }
+  .donut-legend i { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto; }
+  .donut-legend .pct { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dash-list { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: 0.8125rem; }
+  .dash-list li { display: flex; gap: 8px; align-items: flex-start; }
+  .dash-list .ok { color: var(--ok); }
+  .dash-list .bad { color: var(--danger); }
+  .dash-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+  .dash-empty { color: var(--muted); font-size: 0.8125rem; padding: 8px 0; }
+  .app-table { display: grid; gap: 0; max-height: 340px; overflow: auto; }
+  .app-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) minmax(60px, 1.6fr) 46px 46px 72px; gap: 8px; align-items: center; padding: 7px 4px; border-bottom: 1px solid var(--border); font-size: 0.79rem; }
+  .app-row.head { position: sticky; top: 0; z-index: 1; background: var(--surface-2); font-size: 0.68rem; color: var(--muted); letter-spacing: 0.03em; border-bottom: 1px solid var(--border-strong); }
+  .app-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .app-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .app-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-name .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); flex: 0 0 auto; }
+  .app-name .dot.zero { background: var(--border-strong); }
+  @media (max-width: 980px) { .app-row { grid-template-columns: minmax(100px, 1.4fr) minmax(50px, 1.4fr) 44px 64px; } .app-row .hide-sm { display: none; } }
+  .heat { display: grid; grid-template-columns: 28px repeat(24, 1fr); gap: 3px; align-items: center; font-size: 0.62rem; color: var(--muted); }
+  .heat .hour { text-align: center; font-size: 0.55rem; }
+  .heat .day { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .heat .cell { aspect-ratio: 1; border-radius: 2px; background: var(--surface); border: 1px solid transparent; min-width: 0; }
 </style>
 </head>
 <body>
@@ -123,6 +190,103 @@
 
     <div class="view" id="view-dashboard" data-view="dashboard" data-title="대시보드">
   <div class="dash-stats" id="dashStats"></div>
+  <section class="card panel dash-visits">
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">방문 통계</h2>
+      <div class="spacer"></div>
+      <select id="dashRange" class="btn small" style="width:auto" aria-label="조회 기간">
+        <option value="7">최근 7일</option>
+        <option value="30" selected>최근 30일</option>
+        <option value="90">최근 90일</option>
+      </select>
+      <button class="btn small" type="button" id="dashRefresh">새로고침</button>
+    </div>
+    <p class="hint">방문자·웹앱 사용량·접속 환경(기기·OS·브라우저)·유입 경로를 한 화면에서 봅니다. 한국 시간 기준이며 봇은 방문자 지표에서 제외합니다.</p>
+    <div id="dashStatus" class="muted small"></div>
+
+      <nav class="dash-nav" aria-label="방문 통계 메뉴">
+        <button class="dash-tab is-active" type="button" data-tab="overview" aria-pressed="true">개요</button>
+        <button class="dash-tab" type="button" data-tab="visitors" aria-pressed="false">방문자</button>
+        <button class="dash-tab" type="button" data-tab="apps" aria-pressed="false">웹앱 <span class="nav-badge" id="dashNavApps"></span></button>
+        <button class="dash-tab" type="button" data-tab="devices" aria-pressed="false">접속 환경</button>
+        <button class="dash-tab" type="button" data-tab="checks" aria-pressed="false">점검 <span class="nav-badge" id="dashNavChecks"></span></button>
+      </nav>
+
+      <div class="dash-main">
+        <section class="dash-panel is-active" data-panel="overview">
+          <div class="dash-kpis-row" id="dashKpis"></div>
+          <div class="dash-layout">
+            <article class="dash-card col-12">
+              <h3>방문자 추이</h3>
+              <div class="dash-chart" id="chartVisitors"></div>
+              <div class="dash-legend">
+                <span><i style="background:var(--accent)"></i>페이지뷰</span>
+                <span><i style="background:var(--ok)"></i>순방문자</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="dash-panel" data-panel="visitors">
+          <div class="dash-layout">
+            <article class="dash-card col-4">
+              <h3>유입 경로</h3>
+              <div id="dashRefs"></div>
+            </article>
+            <article class="dash-card col-4">
+              <h3>국가</h3>
+              <div id="dashCountries"></div>
+            </article>
+            <article class="dash-card col-4">
+              <h3>시간대 (최근 7일)</h3>
+              <div id="dashHeatmap"></div>
+            </article>
+            <article class="dash-card col-12">
+              <h3>인기 페이지</h3>
+              <div id="dashPages"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="dash-panel" data-panel="apps">
+          <div class="dash-layout">
+            <article class="dash-card col-12">
+              <h3>웹앱 사용량 <span class="dash-badge">필수 점검</span></h3>
+              <div id="dashApps"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="dash-panel" data-panel="devices">
+          <div class="dash-layout">
+            <article class="dash-card col-5">
+              <h3>접속 환경</h3>
+              <div class="donut-wrap">
+                <div class="donut" id="chartDevices"></div>
+                <ul class="donut-legend" id="dashDevices"></ul>
+              </div>
+            </article>
+            <article class="dash-card col-7">
+              <h3>접속 OS · 브라우저</h3>
+              <div class="dash-sub">운영체제</div>
+              <div id="dashOs"></div>
+              <div class="dash-sub">브라우저</div>
+              <div id="dashBrowsers"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="dash-panel" data-panel="checks">
+          <div class="dash-layout">
+            <article class="dash-card col-12">
+              <h3>관리자가 체크할 것</h3>
+              <div id="dashChecks"></div>
+              <div class="dash-chart" id="chartErrors"></div>
+            </article>
+          </div>
+        </section>
+      </div>
+  </section>
   <section class="card checklist-card">
     <h2>AdSense 준비 점검</h2>
     <p class="hint">광고 심사에서 가장 자주 걸리는 항목을 자동으로 확인합니다. 빨간 항목을 먼저 해결하세요.</p>
@@ -155,7 +319,7 @@
     <div class="view" id="view-add" data-view="add" data-title="앱 추가" hidden>
   <section class="card panel">
     <p class="hint">
-      zip(안에 <span class="mono">index.html</span> 포함) 또는 <span class="mono">.html</span> 파일을 올리면
+      zip(폴더째·<span class="mono">public/index.html</span> 같은 하위 진입점도 자동 인식) 또는 <span class="mono">.html</span> 파일을 올리면
       파일을 읽어 <b>이름 · 설명 · 태그 · 사용방법</b>을 자동으로 채웁니다. <b>이름은 짧게(16자 이내)</b>, <b>ID는 짧은 영문</b>으로 만들어지며 언제든 직접 고칠 수 있습니다.
     </p>
     <form id="addForm">
@@ -175,6 +339,18 @@
           </select>
         </div>
         <div class="field">
+          <label for="pricing">이용 <span class="muted">(앱 카드에 표시)</span></label>
+          <select id="pricing" name="pricing">
+            <option value="free">무료</option>
+            <option value="paid">유료</option>
+          </select>
+        </div>
+        <div class="field" id="paidUrlField" hidden>
+          <label for="paidUrl">유료 이용 링크 <span class="muted">(http/https)</span></label>
+          <input id="paidUrl" name="paidUrl" type="url" maxlength="500" placeholder="https://..." />
+          <span class="muted small">유료 앱의 ‘이용하기’ 버튼이 이 주소로 이동합니다.</span>
+        </div>
+        <div class="field">
           <label for="icon">아이콘 (이모지 1자)</label>
           <input id="icon" name="icon" type="text" maxlength="4" placeholder="💰" />
         </div>
@@ -189,7 +365,7 @@
         <div class="field full">
           <label class="drop-zone" id="dropZone">
             <input id="file" name="file" type="file" accept=".zip,.html,.htm,application/zip,text/html" class="sr-only" />
-            <span id="dropText"><strong>파일 선택</strong> 또는 여기로 끌어다 놓기 (zip / html) — 올리면 자동 분석됩니다</span>
+            <span id="dropText"><strong>파일 선택</strong> 또는 여기로 끌어다 놓기 (zip / html) — zip은 폴더째 올려도 됩니다</span>
           </label>
         </div>
         <div class="field full">
@@ -377,7 +553,7 @@
   <section class="card panel">
     <p class="hint">
       메인 페이지 아래쪽에 후원 안내 카드를 보여 줍니다. 방문자는 버튼 한 번으로 계좌번호를 복사할 수 있습니다.
-      켜 두지 않으면 사이트 어디에도 나오지 않습니다.
+      후원 금액·누적 금액·후원자 명단은 표시하지 않습니다. 켜 두지 않으면 사이트 어디에도 나오지 않습니다.
     </p>
     <form id="supportForm">
       <div class="form-grid">
@@ -397,7 +573,7 @@
         </div>
         <div class="field full">
           <label for="sup_note">아래 안내 문구 <span class="muted">(선택 — 내역·사용처 공개 안내 등)</span></label>
-          <input id="sup_note" type="text" maxlength="200" placeholder="후원 내역은 빠짐없이 공개하고, 사용처도 공개하겠습니다." />
+          <input id="sup_note" type="text" maxlength="200" placeholder="후원금은 사이트 운영과 콘텐츠 제작에 사용됩니다." />
         </div>
         <div class="field full">
           <label for="sup_bank_1">계좌 1 <span class="muted">(은행 · 계좌번호 · 예금주 — 비워 두면 표시하지 않습니다)</span></label>
@@ -421,25 +597,6 @@
             <input id="sup_bank_3" type="text" maxlength="30" aria-label="계좌 3 은행" placeholder="은행 (예: 카카오뱅크)" />
             <input id="sup_acct_3" type="text" maxlength="40" aria-label="계좌 3 계좌번호" placeholder="계좌번호" />
             <input id="sup_holder_3" type="text" maxlength="30" aria-label="계좌 3 예금주" placeholder="예금주" />
-          </div>
-        </div>
-        <div class="field full">
-          <label class="row" style="gap:8px;cursor:pointer">
-            <input type="checkbox" id="sup_donors_on" style="width:auto" />
-            <span>메인 페이지에 후원 내역(합계금액·월별 누적·명단) 공개</span>
-          </label>
-        </div>
-        <div class="field full">
-          <p class="muted small" style="margin:0">후원 내역 — 성명(닉네임)·후원금·날짜를 입력하면 합계와 월별 누적이 자동으로 계산됩니다. 성명은 닉네임이나 “익명”으로 적어도 됩니다.</p>
-        </div>
-        <div class="field full">
-          <div class="donor-table">
-            <div class="donor-head"><span>성명(닉네임)</span><span>후원금(원)</span><span>날짜</span><span></span></div>
-            <div id="donorRows"></div>
-          </div>
-          <div class="row" style="margin-top:10px;gap:12px;align-items:center">
-            <button class="btn small" type="button" id="donorAdd">+ 후원자 추가</button>
-            <span class="muted" id="donorTotal"></span>
           </div>
         </div>
       </div>
@@ -533,6 +690,18 @@
         <div class="field">
           <label for="e_category">분야</label>
           <select id="e_category"></select>
+        </div>
+        <div class="field">
+          <label for="e_pricing">이용 <span class="muted">(앱 카드에 표시)</span></label>
+          <select id="e_pricing">
+            <option value="free">무료</option>
+            <option value="paid">유료</option>
+          </select>
+        </div>
+        <div class="field" id="e_paidUrlField" hidden>
+          <label for="e_paidUrl">유료 이용 링크 <span class="muted">(http/https)</span></label>
+          <input id="e_paidUrl" type="url" maxlength="500" placeholder="https://..." />
+          <span class="muted small">유료 앱의 ‘이용하기’ 버튼이 이 주소로 이동합니다.</span>
         </div>
         <div class="field">
           <label for="e_id">ID (주소) <span class="muted">변경하면 링크가 바뀝니다</span></label>
@@ -638,6 +807,8 @@ const F = {
 };
 const E = {
   category: document.getElementById('e_category'),
+  pricing: document.getElementById('e_pricing'),
+  paidUrl: document.getElementById('e_paidUrl'),
   name: document.getElementById('e_name'),
   icon: document.getElementById('e_icon'),
   id: document.getElementById('e_id'),
@@ -651,6 +822,28 @@ let editing = null;
 let lastAnalysis = null;
 let appsCache = [];
 let siteSecurity = null;
+
+function validHttpUrl(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function syncPricingFields() {
+  const addPricing = document.getElementById('pricing');
+  const addField = document.getElementById('paidUrlField');
+  if (addPricing && addField) addField.hidden = addPricing.value !== 'paid';
+  document.getElementById('paidUrl').disabled = addField.hidden; // 숨긴 칸이 폼 제출을 막지 않게
+  const editField = document.getElementById('e_paidUrlField');
+  if (E.pricing && editField) editField.hidden = E.pricing.value !== 'paid';
+}
+
+document.getElementById('pricing')?.addEventListener('change', syncPricingFields);
+E.pricing?.addEventListener('change', syncPricingFields);
+syncPricingFields();
 
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -997,12 +1190,19 @@ document.getElementById('autoFill').addEventListener('change', (e) => {
 addForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!fileInput.files[0] && !F.name.value.trim()) { say('이름을 입력하거나 파일을 올려 주세요', 'err'); return; }
+  const pricing = document.getElementById('pricing').value;
+  const paidUrl = document.getElementById('paidUrl').value.trim();
+  if (pricing === 'paid' && !validHttpUrl(paidUrl)) {
+    say('유료 앱은 http(s) 이용 링크를 입력하세요', 'err');
+    return;
+  }
   const btn = document.getElementById('submitBtn');
   btn.disabled = true;
   addStatus.textContent = '업로드 중...';
   try {
     const { app, secrets: removedSecrets, removedBlocks } = await api('/api/apps', { method: 'POST', body: new FormData(addForm) });
     addForm.reset();
+    syncPricingFields();
     dropText.innerHTML = defaultDropText;
     analysisBox.innerHTML = '';
     lastAnalysis = null;
@@ -1102,6 +1302,9 @@ rows.addEventListener('click', async (e) => {
     document.getElementById('editId').textContent = `/${app.path || `apps/${app.id}/`}`;
     E.hidden.checked = Boolean(app.hidden);
     E.category.value = app.category || 'etc';
+    E.pricing.value = app.pricing === 'paid' ? 'paid' : 'free';
+    E.paidUrl.value = app.paidUrl || '';
+    syncPricingFields();
     E.name.value = app.name || '';
     E.icon.value = app.icon || '';
     E.id.value = app.id || '';
@@ -1187,6 +1390,10 @@ document.getElementById('editAnalyze').addEventListener('click', async () => {
 
 document.getElementById('editSave').addEventListener('click', async () => {
   if (!editing) return;
+  if (E.pricing.value === 'paid' && !validHttpUrl(E.paidUrl.value)) {
+    say('유료 앱은 http(s) 이용 링크를 입력하세요', 'err');
+    return;
+  }
   try {
     const wantedId = E.id.value.trim().toLowerCase();
     if (wantedId && wantedId !== editing.id) {
@@ -1203,6 +1410,8 @@ document.getElementById('editSave').addEventListener('click', async () => {
       body: JSON.stringify({
         hidden: E.hidden.checked,
         category: E.category.value,
+        pricing: E.pricing.value,
+        paidUrl: E.paidUrl.value.trim(),
         name: E.name.value,
         icon: E.icon.value,
         tags: E.tags.value,
@@ -1438,14 +1647,9 @@ function fillBanner(banner = {}) {
 
 // ------------------------------------------------------------- 후원 안내
 
-const won = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-const todayISO = () => new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD (로컬 시간)
 
 const SUP = {
   on: document.getElementById('sup_on'),
-  donorsOn: document.getElementById('sup_donors_on'),
-  donorRows: document.getElementById('donorRows'),
-  donorTotal: document.getElementById('donorTotal'),
   title: document.getElementById('sup_title'),
   message: document.getElementById('sup_message'),
   note: document.getElementById('sup_note'),
@@ -1456,63 +1660,12 @@ const SUP = {
   })),
 };
 
-/** 후원자 입력 줄 하나 만들기 */
-function donorRow(donor = {}) {
-  const row = document.createElement('div');
-  row.className = 'donor-row';
-  row.innerHTML = `
-    <input type="text" maxlength="30" data-field="name" aria-label="성명(닉네임)" placeholder="성명 또는 닉네임" />
-    <input type="number" min="0" step="1000" data-field="amount" aria-label="후원금" placeholder="0" />
-    <input type="date" data-field="date" aria-label="후원 날짜" />
-    <button class="btn small danger" type="button" data-remove aria-label="이 줄 삭제">✕</button>`;
-  row.querySelector('[data-field="name"]').value = donor.name || '';
-  row.querySelector('[data-field="amount"]').value = donor.amount ? String(donor.amount) : '';
-  row.querySelector('[data-field="date"]').value = donor.date || todayISO();
-  row.querySelector('[data-remove]').addEventListener('click', () => {
-    row.remove();
-    updateDonorTotal();
-    renderDirty('support');
-  });
-  row.addEventListener('input', updateDonorTotal);
-  return row;
-}
-
-function collectDonors() {
-  return [...SUP.donorRows.querySelectorAll('.donor-row')].map((row) => ({
-    name: row.querySelector('[data-field="name"]').value,
-    amount: Number(row.querySelector('[data-field="amount"]').value || 0),
-    date: row.querySelector('[data-field="date"]').value,
-  })).filter((d) => String(d.name).trim() || d.amount > 0);
-}
-
-function updateDonorTotal() {
-  const donors = collectDonors();
-  const total = donors.reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
-  SUP.donorTotal.textContent = donors.length ? `합계 ${won(total)}원 · ${donors.length}명` : '입력된 후원 내역이 없습니다';
-}
-
-function fillDonors(donors = []) {
-  SUP.donorRows.innerHTML = '';
-  const list = Array.isArray(donors) ? donors : [];
-  for (const donor of list) SUP.donorRows.appendChild(donorRow(donor));
-  if (!list.length) SUP.donorRows.appendChild(donorRow({}));
-  updateDonorTotal();
-}
-
-document.getElementById('donorAdd').addEventListener('click', () => {
-  SUP.donorRows.appendChild(donorRow({}));
-  updateDonorTotal();
-  renderDirty('support');
-});
-
 function fillSupport(support = {}) {
   const accounts = Array.isArray(support.accounts) ? support.accounts : [];
   SUP.on.checked = Boolean(support.enabled);
   SUP.title.value = support.title || '';
   SUP.message.value = support.message || '';
   SUP.note.value = support.note || '';
-  SUP.donorsOn.checked = support.donorsEnabled !== false;
-  fillDonors(support.donors);
   SUP.rows.forEach((row, index) => {
     const account = accounts[index] || {};
     row.bank.value = account.bank || '';
@@ -1543,8 +1696,6 @@ document.getElementById('supportForm').addEventListener('submit', async (e) => {
             account: row.account.value,
             holder: row.holder.value,
           })),
-          donorsEnabled: SUP.donorsOn.checked,
-          donors: collectDonors(),
         },
       }),
     });
@@ -1798,6 +1949,378 @@ function renderChecklist() {
   }
 }
 
+// ------------------------------------------------------------- 방문 통계
+
+function fmtNum(n) {
+  return Number(n || 0).toLocaleString('ko-KR');
+}
+
+function dashSvgLine(daily) {
+  const W = 640;
+  const H = 150;
+  const L = 8;
+  const R = 8;
+  const T = 10;
+  const B = 22;
+  const n = daily.length;
+  const max = Math.max(1, ...daily.map((d) => Math.max(d.views || 0, d.visitors || 0)));
+  const px = (i) => L + (W - L - R) * (n <= 1 ? 0.5 : i / (n - 1));
+  const py = (v) => T + (H - T - B) * (1 - v / max);
+  const line = (key) => daily.map((d, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)},${py(d[key] || 0).toFixed(1)}`).join(' ');
+  const area = `${line('views')} L${px(n - 1).toFixed(1)},${py(0)} L${px(0).toFixed(1)},${py(0)} Z`;
+  const grid = [0, 0.5, 1].map((k) => {
+    const y = py(max * k);
+    const v = max * k;
+    const tick = Number.isInteger(v) ? String(v) : v.toFixed(1);
+    return `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--border)" stroke-width="1" opacity="0.7"></line>`
+      + `<text x="${L + 2}" y="${Math.max(y - 3, 9)}" font-size="9" fill="var(--muted)">${tick}</text>`;
+  }).join('');
+  const labels = n
+    ? [0, Math.floor((n - 1) / 2), n - 1]
+        .filter((v, i, a) => a.indexOf(v) === i)
+        .map((i) => {
+          const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+          const day = String(daily[i].day || '').slice(5);
+          return `<text x="${px(i)}" y="${H - 6}" font-size="9" fill="var(--muted)" text-anchor="${anchor}">${esc(day)}</text>`;
+        })
+        .join('')
+    : '';
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 방문자 그래프">${grid}<path d="${area}" fill="var(--accent)" opacity="0.14"></path><path d="${line('views')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"></path><path d="${line('visitors')}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round"></path>${labels}</svg>`;
+}
+
+function dashSvgBars(items, { label, value, height = 84, color = 'var(--accent)' } = {}) {
+  const W = 640;
+  const H = height;
+  const T = 8;
+  const B = 14;
+  const n = Math.max(items.length, 1);
+  const max = Math.max(1, ...items.map(value));
+  const gap = 2;
+  const bw = Math.max(2, W / n - gap);
+  const bars = items
+    .map((it, i) => {
+      const h = (H - T - B) * (value(it) / max);
+      const x = i * (bw + gap);
+      return `<rect x="${x.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.6).toFixed(1)}" rx="1.5" fill="${color}" opacity="0.85"><title>${esc(label(it))}: ${fmtNum(value(it))}</title></rect>`;
+    })
+    .join('');
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="막대 그래프">${bars}</svg>`;
+}
+
+function dashBarList(items, { label, value, limit = 8, empty = '기록이 없습니다' } = {}) {
+  if (!items || !items.length) return `<div class="dash-empty">${esc(empty)}</div>`;
+  const list = items.slice(0, limit);
+  const max = Math.max(1, ...list.map(value));
+  return list
+    .map((it) => {
+      const pct = Math.max(2, Math.round((value(it) / max) * 100));
+      return `<div class="bar-row"><span class="bar-label" title="${esc(label(it))}">${esc(label(it))}</span><span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span><span class="dash-tag">${fmtNum(value(it))}</span></div>`;
+    })
+    .join('');
+}
+
+function sparkSvg(values, color = 'var(--accent)') {
+  const arr = (values || []).map((v) => Number(v) || 0);
+  if (!arr.length) return '';
+  const W = 120;
+  const H = 24;
+  const max = Math.max(1, ...arr);
+  const px = (i) => 1 + (W - 2) * (arr.length <= 1 ? 0.5 : i / (arr.length - 1));
+  const py = (v) => 2 + (H - 4) * (1 - v / max);
+  const d = arr.map((v, i) => `${i ? 'L' : 'M'}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
+  const area = `${d} L${px(arr.length - 1).toFixed(1)},${H - 2} L${px(0).toFixed(1)},${H - 2} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${area}" fill="${color}" opacity="0.12"></path><path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"></path></svg>`;
+}
+
+const DONUT_COLORS = ['var(--accent)', 'var(--ok)', '#f5a524', 'var(--danger)', 'var(--border-strong)'];
+
+function deviceLabel(key) {
+  return ({ desktop: 'PC · 데스크톱', mobile: '모바일', tablet: '태블릿', bot: '봇' })[key] || key || '기타';
+}
+
+function donutSvg(items) {
+  const data = (items || []).filter((i) => (i.share || 0) > 0);
+  const R = 45;
+  const C = 2 * Math.PI * R;
+  const cx = 59;
+  const cy = 59;
+  if (!data.length) {
+    return `<svg width="118" height="118" viewBox="0 0 118 118" role="img" aria-label="접속 환경 비율"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"></circle><text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="9" fill="var(--muted)">데이터 없음</text></svg>`;
+  }
+  let acc = 0;
+  const rings = data
+    .map((it, i) => {
+      const len = ((it.share || 0) / 100) * C;
+      const el = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${DONUT_COLORS[i % DONUT_COLORS.length]}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(deviceLabel(it.key))} ${it.share}%</title></circle>`;
+      acc += len;
+      return el;
+    })
+    .join('');
+  const total = data.reduce((a, i) => a + (i.views || 0), 0);
+  return `<svg width="118" height="118" viewBox="0 0 118 118" role="img" aria-label="접속 환경 비율">${rings}<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">${fmtNum(total)}</text><text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="8" fill="var(--muted)">페이지뷰</text></svg>`;
+}
+
+function donutLegend(items) {
+  const data = (items || []).filter((i) => (i.share || 0) > 0);
+  if (!data.length) return '<li class="dash-empty">기록 없음</li>';
+  return data
+    .map(
+      (it, i) =>
+        `<li><i style="background:${DONUT_COLORS[i % DONUT_COLORS.length]}"></i><span>${esc(deviceLabel(it.key))}</span><span class="pct">${it.share}% · ${fmtNum(it.views)}</span></li>`
+    )
+    .join('');
+}
+
+let regionNames = null;
+function countryName(code) {
+  if (!code || code === 'XX') return '알 수 없음';
+  try {
+    if (!regionNames) regionNames = new Intl.DisplayNames(['ko'], { type: 'region' });
+    return regionNames.of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+function flagEmoji(code) {
+  if (!/^[A-Z]{2}$/.test(code || '')) return '🌐';
+  return String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)));
+}
+
+function relTime(iso) {
+  if (!iso) return '기록 없음';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (days <= 0) return '오늘';
+  if (days === 1) return '어제';
+  if (days < 30) return `${days}일 전`;
+  return d.toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' });
+}
+
+function kpiTile({ value, label, trend, spark }) {
+  const tr = trend === undefined || trend === null
+    ? ''
+    : `<span class="trend" style="color:${trend < 0 ? 'var(--danger)' : 'var(--ok)'}">${trend > 0 ? '+' : ''}${trend}%</span>`;
+  return `<div class="dash-kpi">${tr}<b>${fmtNum(value)}</b><span>${esc(label)}</span>${spark ? `<div class="spark">${spark}</div>` : ''}</div>`;
+}
+
+function renderAppsTable(apps) {
+  const list = (apps || []).slice().sort((a, b) => (b.views || 0) - (a.views || 0));
+  if (!list.length) return '<div class="dash-empty">등록된 앱이 없습니다.</div>';
+  const head = `<div class="app-row head"><span>앱</span><span>비중</span><span class="num">실행</span><span class="num hide-sm">방문자</span><span class="num">최근</span></div>`;
+  const rows = list
+    .map((a) => {
+      const pct = Math.max(2, Math.round(a.share || 0));
+      const exact = a.lastSeen ? new Date(a.lastSeen).toLocaleString('ko-KR') : '기록 없음';
+      return `<div class="app-row">
+        <span class="app-name" title="${esc(a.name || a.id)}"><span class="dot${a.views ? '' : ' zero'}"></span><span>${esc(a.icon || '📦')} ${esc(a.name || a.id)}${a.hidden ? ' <span class="dash-tag">비노출</span>' : ''}</span></span>
+        <span class="bar-track" title="${a.share || 0}%"><span class="bar-fill" style="width:${pct}%"></span></span>
+        <span class="num">${fmtNum(a.views || 0)}</span>
+        <span class="num hide-sm">${fmtNum(a.visitors || 0)}</span>
+        <span class="num" title="${esc(exact)}">${esc(relTime(a.lastSeen))}</span>
+      </div>`;
+    })
+    .join('');
+  return `<div class="app-table">${head}${rows}</div>`;
+}
+
+function heatmapHtml(cells) {
+  if (!cells || !cells.length) return '<div class="dash-empty">기록 없음</div>';
+  const days = [...new Set(cells.map((c) => c.day))].sort();
+  const max = Math.max(1, ...cells.map((c) => c.count || 0));
+  const header =
+    '<span></span>' +
+    Array.from({ length: 24 }, (_, h) => `<span class="hour">${h % 6 === 0 ? h : ''}</span>`).join('');
+  const rows = days
+    .map((day) => {
+      const cellsHtml = Array.from({ length: 24 }, (_, hour) => {
+        const found = cells.find((c) => c.day === day && c.hour === hour);
+        const count = found ? found.count : 0;
+        const level = count ? Math.min(4, Math.max(1, Math.ceil((count / max) * 4))) : 0;
+        const style = level ? ` style="background:var(--accent);opacity:${(0.18 + level * 0.2).toFixed(2)}"` : '';
+        return `<span class="cell"${style} title="${esc(day)} ${hour}시: ${fmtNum(count)}"></span>`;
+      }).join('');
+      return `<span class="day">${esc(day.slice(5))}</span>${cellsHtml}`;
+    })
+    .join('');
+  return `<div class="heat">${header}${rows}</div>`;
+}
+
+function renderPages(paths) {
+  const list = (paths || []).slice(0, 10);
+  if (!list.length) return '<div class="dash-empty">기록 없음</div>';
+  const max = Math.max(1, ...list.map((p) => p.count || 0));
+  return list
+    .map((p) => {
+      const pct = Math.max(2, Math.round(((p.count || 0) / max) * 100));
+      const href = esc(encodeURI(p.path || '/'));
+      return `<div class="bar-row"><a class="bar-label" href="${href}" target="_blank" rel="noopener" title="${esc(p.path)}">${esc(p.path)}</a><span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span><span class="bar-value">${fmtNum(p.count)} · ${fmtNum(p.visitors)}명</span></div>`;
+    })
+    .join('');
+}
+
+function renderDashboard(data) {
+  const daily = data.daily || [];
+  const totals = data.totals || {};
+  const t = (w) => totals[w] || { views: 0, visitors: 0 };
+  const checks = data.checks || {};
+  const errorsTotal = (data.errorsDaily || []).reduce((a, d) => a + (d.count || 0), 0);
+
+  const usage = data.appUsage || data.apps || [];
+  const visibleUsage = usage.filter((a) => !a.hidden);
+  const usedApps = visibleUsage.filter((a) => (a.views || 0) > 0).length;
+  const navApps = document.getElementById('dashNavApps');
+  if (navApps) navApps.textContent = visibleUsage.length ? `${usedApps}/${visibleUsage.length}` : '';
+  const badSettings = (checks.settings || []).filter((s) => !s.ok).length;
+  const issueCount = (checks.unusedApps || []).length + badSettings + (errorsTotal ? 1 : 0);
+  const navChecks = document.getElementById('dashNavChecks');
+  if (navChecks) {
+    navChecks.textContent = issueCount ? String(issueCount) : 'OK';
+    navChecks.classList.toggle('bad', issueCount > 0);
+  }
+  const viewsSeries = daily.map((d) => d.views || 0);
+  const visitorSeries = daily.map((d) => d.visitors || 0);
+
+  document.getElementById('dashKpis').innerHTML = [
+    kpiTile({ value: t('today').visitors, label: '오늘 방문자', spark: sparkSvg(visitorSeries, 'var(--ok)') }),
+    kpiTile({ value: t('today').views, label: '오늘 페이지뷰', spark: sparkSvg(viewsSeries) }),
+    kpiTile({ value: t('week').visitors, label: '7일 방문자', trend: checks.trend }),
+    kpiTile({ value: t('month').views, label: '30일 페이지뷰' }),
+    kpiTile({ value: checks.appRuns || 0, label: `앱 실행 (${data.days}일) · 페이지뷰의 ${checks.appShare || 0}%` }),
+  ].join('');
+
+  document.getElementById('chartVisitors').innerHTML = daily.length
+    ? dashSvgLine(daily)
+    : '<div class="dash-empty">아직 방문 기록이 없습니다.</div>';
+
+  document.getElementById('chartDevices').innerHTML = donutSvg(data.devices || []);
+  document.getElementById('dashDevices').innerHTML = donutLegend(data.devices || []);
+
+  document.getElementById('dashApps').innerHTML = renderAppsTable(data.appUsage || data.apps || []);
+
+  const os = (data.os || []).map((o) => ({ label: `${o.key} · ${o.share}%`, count: o.views }));
+  document.getElementById('dashOs').innerHTML = dashBarList(os, {
+    label: (o) => o.label,
+    value: (o) => o.count,
+    limit: 6,
+    empty: '기록 없음',
+  });
+  const browsers = (data.browsers || []).map((b) => ({ label: `${b.key} · ${b.share}%`, count: b.views }));
+  document.getElementById('dashBrowsers').innerHTML = dashBarList(browsers, {
+    label: (b) => b.label,
+    value: (b) => b.count,
+    limit: 6,
+    empty: '기록 없음',
+  });
+
+  const refs = (data.referrers || []).map((r) => ({
+    label: r.host === 'direct' ? '직접 방문' : r.host,
+    count: r.count,
+  }));
+  document.getElementById('dashRefs').innerHTML = dashBarList(refs, {
+    label: (r) => r.label,
+    value: (r) => r.count,
+    limit: 8,
+    empty: '기록 없음',
+  });
+
+  const countries = (data.countries || []).map((c) => ({
+    label: `${flagEmoji(c.code)} ${countryName(c.code)}`,
+    count: c.count,
+  }));
+  document.getElementById('dashCountries').innerHTML = dashBarList(countries, {
+    label: (c) => c.label,
+    value: (c) => c.count,
+    limit: 8,
+    empty: '기록 없음',
+  });
+
+  document.getElementById('dashHeatmap').innerHTML = heatmapHtml(data.heatmap || []);
+  document.getElementById('dashPages').innerHTML = renderPages(data.topPaths || []);
+
+  const rows = [];
+  if (!data.available) {
+    rows.push(`<div class="dash-empty">${esc(data.reason || '통계를 사용할 수 없습니다.')}</div>`);
+  } else {
+    const settings = checks.settings || [];
+    if (settings.length) {
+      rows.push(`<ul class="dash-list">${settings
+        .map((s) => `<li><span class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '✔' : '✕'}</span><span>${esc(s.label)}</span></li>`)
+        .join('')}</ul>`);
+    }
+    const unused = checks.unusedApps || [];
+    rows.push(
+      unused.length
+        ? `<div class="dash-sub">기간 내 실행 0회 앱 ${unused.length}개 — 소개·설명을 보강하거나 정리하세요</div>
+           <ul class="dash-list">${unused
+             .slice(0, 6)
+             .map(
+               (a) =>
+                 `<li><span class="ok">•</span><span>${esc(a.icon || '📦')} ${esc(a.name || a.id)} <span class="dash-tag">${esc(relTime(a.lastSeen))}</span></span></li>`
+             )
+             .join('')}</ul>${unused.length > 6 ? `<div class="dash-empty">외 ${unused.length - 6}개</div>` : ''}`
+        : '<div class="dash-sub">모든 앱이 한 번 이상 실행되었습니다.</div>'
+    );
+    const errors = (data.errorsDaily || []).reduce((a, d) => a + (d.count || 0), 0);
+    const trend = Number(checks.trend || 0);
+    rows.push(`<ul class="dash-list">
+      <li><span class="${errors ? 'bad' : 'ok'}">${errors ? '✕' : '✔'}</span><span>4xx·5xx 응답 ${fmtNum(errors)}건 ${errors ? '— 깨진 링크·삭제된 앱 주소를 확인하세요' : ''}</span></li>
+      <li><span class="${trend < 0 ? 'bad' : 'ok'}">${trend < 0 ? '▼' : '▲'}</span><span>지난 7일 대비 ${trend > 0 ? '+' : ''}${trend}%</span></li>
+      <li><span class="ok">•</span><span>앱 실행 ${fmtNum(checks.appRuns || 0)}회 (페이지뷰의 ${checks.appShare || 0}%)</span></li>
+      <li><span class="ok">•</span><span>봇 비중 ${fmtNum(checks.botShare || 0)}%</span></li>
+      <li><span class="ok">•</span><span>보관 ${fmtNum(checks.rows || 0)}건 · 최근 ${esc(checks.lastDay || '—')}</span></li>
+    </ul>`);
+  }
+  document.getElementById('dashChecks').innerHTML = rows.join('');
+  const errorsDaily = data.errorsDaily || [];
+  document.getElementById('chartErrors').innerHTML = errorsDaily.length
+    ? `<div class="dash-sub">일별 오류 응답</div>` +
+      dashSvgBars(errorsDaily, { label: (d) => d.day, value: (d) => d.count, height: 70, color: 'var(--danger)' })
+    : '';
+}
+
+function setDashTab(name) {
+  const tabs = Array.from(document.querySelectorAll('.dash-tab'));
+  const panels = Array.from(document.querySelectorAll('.dash-panel'));
+  const target = tabs.some((tab) => tab.dataset.tab === name) ? name : 'overview';
+  for (const tab of tabs) {
+    const on = tab.dataset.tab === target;
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  for (const panel of panels) panel.classList.toggle('is-active', panel.dataset.panel === target);
+}
+
+for (const tab of document.querySelectorAll('.dash-tab')) {
+  tab.addEventListener('click', () => setDashTab(tab.dataset.tab));
+}
+// 예전 주소(#dash-visitors 등)로 들어와도 해당 탭을 엽니다
+const initialTab = (location.hash || '').match(/^#dash-(overview|visitors|apps|devices|checks)$/);
+setDashTab(initialTab ? initialTab[1] : 'overview');
+
+async function loadDashboard() {
+  const range = Number((document.getElementById('dashRange') || {}).value || 30);
+  const statusEl = document.getElementById('dashStatus');
+  if (statusEl) statusEl.textContent = '통계를 불러오는 중…';
+  try {
+    const data = await api(`/api/stats?days=${range}`);
+    renderDashboard(data);
+    if (statusEl) {
+      statusEl.textContent = data.available
+        ? `최근 ${data.days}일 · ${new Date(data.generatedAt).toLocaleString('ko-KR')} 갱신`
+        : (data.reason || '통계 데이터가 없습니다.');
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `통계를 불러오지 못했습니다: ${err.message}`;
+  }
+}
+
+const dashRangeEl = document.getElementById('dashRange');
+if (dashRangeEl) dashRangeEl.addEventListener('change', loadDashboard);
+const dashRefreshEl = document.getElementById('dashRefresh');
+if (dashRefreshEl) dashRefreshEl.addEventListener('click', loadDashboard);
+
 showView({ focus: false });
 markSaved('add');
 markSaved('password');
@@ -1807,6 +2330,7 @@ loadCategories()
   .then(loadApps)
   .then(loadSite)
   .catch((err) => say(err.message, 'err'));
+loadDashboard();
 </script>
 </body>
 </html>

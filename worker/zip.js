@@ -3,6 +3,7 @@
 /** Cloudflare Worker 용 압축 처리 (adm-zip 사용, 파일 시스템 없이) */
 
 const AdmZip = require('adm-zip');
+const { planArchive } = require('../src/zip-layout');
 
 function HttpError(status, message) {
   const err = new Error(message);
@@ -33,29 +34,32 @@ function extractZipFiles(buffer, { maxFiles = 500, maxBytes = 20 * 1024 * 1024 }
   if (!entries.length) throw HttpError(400, '압축 파일이 비어 있습니다');
   if (entries.length > maxFiles) throw HttpError(400, `압축 안 파일이 너무 많습니다 (${entries.length}개)`);
 
-  // 폴더째 압축한 경우(예: todo/index.html) 최상위 폴더명을 잘라냅니다
-  const names = entries.map((e) => e.entryName.replace(/\\/g, '/'));
-  let prefix = '';
-  if (!names.includes('index.html')) {
-    const first = names[0].split('/')[0];
-    if (first && names.every((n) => n.startsWith(`${first}/`))) prefix = `${first}/`;
+  const byName = new Map();
+  for (const entry of entries) byName.set(entry.entryName.replace(/\\/g, '/'), entry);
+
+  // 폴더째 압축·하위 진입점(public/index.html 등)을 앱 루트로 정리합니다.
+  let plan;
+  try {
+    plan = planArchive(entries.map((e) => e.entryName));
+  } catch (err) {
+    if (err.message === 'NO_HTML') throw HttpError(400, '압축 안에 html 파일이 없습니다');
+    if (err.message === 'EMPTY_ARCHIVE') throw HttpError(400, '압축 파일이 비어 있습니다');
+    throw HttpError(400, '압축 안에서 앱 진입점을 찾지 못했습니다');
   }
 
   const out = [];
   let total = 0;
-  let hasIndex = false;
-  for (const entry of entries) {
-    const rel = entry.entryName.replace(/\\/g, '/').slice(prefix.length);
-    if (!rel || rel.startsWith('/') || rel.includes('\0') || rel.split('/').some((seg) => seg === '..')) {
-      throw HttpError(400, '압축 안에 안전하지 않은 경로가 있습니다');
-    }
+  for (const item of plan) {
+    const entry = byName.get(item.name);
+    if (!entry) continue;
     const data = entry.getData();
     total += data.length;
     if (total > maxBytes) throw HttpError(400, '압축을 푼 용량이 너무 큽니다 (20MB 초과)');
-    if (rel === 'index.html') hasIndex = true;
-    out.push({ path: rel, body: data });
+    out.push({ path: item.out, body: data });
   }
-  if (!hasIndex) throw HttpError(400, '앱에는 index.html 진입점이 있어야 합니다');
+  if (!out.some((f) => f.path === 'index.html')) {
+    throw HttpError(400, '앱에는 index.html 진입점이 있어야 합니다');
+  }
   return out;
 }
 

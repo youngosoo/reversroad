@@ -34,20 +34,25 @@ function appCard(app, { site } = {}) {
   const href = `/${app.path || `apps/${app.id}/`}`; // 실행 화면
   const detailHref = `/app/${app.id}`; // 설명·사용법이 있는 상세 페이지 (검색 유입용)
   const category = getCategory(app.category);
+  const paid = app.pricing === 'paid';
+  const paidUrl = paid && app.paidUrl ? String(app.paidUrl).trim() : '';
+  const actionHref = paidUrl || href;
+  const actionLabel = paidUrl ? '이용하기' : '앱 열기';
   const haystack = [app.name, app.desc, app.id, ...(app.tags || [])].join(' ').toLowerCase();
   return `
-    <article class="card app-card" data-app data-search="${attr(haystack)}" data-name="${attr(String(app.name || '').toLowerCase())}" data-tags="${attr((app.tags || []).join(','))}" data-created="${attr(app.createdAt || '')}" data-updated="${attr(app.updatedAt || '')}">
+    <article class="card app-card${paid ? ' is-paid' : ''}" data-app data-search="${attr(haystack)}" data-name="${attr(String(app.name || '').toLowerCase())}" data-tags="${attr((app.tags || []).join(','))}" data-created="${attr(app.createdAt || '')}" data-updated="${attr(app.updatedAt || '')}">
       <div class="app-card-top">
         <span class="icon" aria-hidden="true">${esc(app.icon || '📦')}</span>
         <div class="app-card-head">
           <h3><a href="${attr(detailHref)}">${esc(app.name)}</a></h3>
           ${category ? `<a class="cat-badge" href="/category/${attr(category.slug)}"><span aria-hidden="true">${esc(category.icon)}</span> ${esc(category.label)}</a>` : ''}
+          <span class="price-badge ${paid ? 'paid' : 'free'}">${paid ? '유료' : '무료'}</span>
           ${app.tags?.length ? `<div class="tags">${app.tags.slice(0, 4).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
         </div>
       </div>
       <p class="desc">${esc(app.desc || '설명이 아직 등록되지 않았습니다.')}</p>
       <div class="actions">
-        <a class="btn primary small" href="${attr(href)}" target="_blank" rel="noopener">앱 열기</a>
+        <a class="btn primary small" href="${attr(actionHref)}" target="_blank" rel="noopener${paidUrl ? ' nofollow' : ''}">${actionLabel}</a>
         <a class="btn small" href="/app/${attr(app.id)}">사용법</a>
       </div>
     </article>`;

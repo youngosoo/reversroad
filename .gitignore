@@ -2,6 +2,8 @@ node_modules/
 .env
 data/admin.json
 data/admin.json.tmp
+# 로컬 미리보기 방문 통계(배포는 D1 사용)
+data/views.jsonl
 uploads/*
 !uploads/.gitkeep
 .trash/

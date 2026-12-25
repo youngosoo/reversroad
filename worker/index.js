@@ -12,6 +12,7 @@
 const { handleApi, json, HttpError } = require('./api');
 const store = require('./store');
 const auth = require('./auth');
+const stats = require('./stats');
 const build = require('../src/build');
 const { injectAppAds, injectAppMeta, injectAppBanner } = require('../src/miniapp-ads');
 const { redactSecrets } = require('../src/secrets');
@@ -39,12 +40,10 @@ function canonicalRedirect(request, url) {
   return null;
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname;
+async function handleRequest(request, env, url) {
+  const path = url.pathname;
 
-    try {
+  try {
       const redirect = canonicalRedirect(request, url);
       if (redirect) return redirect;
 
@@ -202,6 +201,22 @@ export default {
         headers: { 'content-type': 'text/plain; charset=utf-8' },
       });
     }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const response = await handleRequest(request, env, url);
+    try {
+      stats.recordView(env, ctx, request, response, url);
+    } catch {
+      /* 통계 기록 실패는 응답에 영향을 주지 않습니다 */
+    }
+    return response;
+  },
+  async scheduled(event, env, ctx) {
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(stats.pruneStats(env));
+    else await stats.pruneStats(env);
   },
 };
 

@@ -9,6 +9,7 @@
 const auth = require('./auth');
 const store = require('./store');
 const appService = require('./apps');
+const stats = require('./stats');
 const meta = require('../src/meta');
 const categories = require('../src/categories');
 const siteStore = require('../src/site-config');
@@ -161,6 +162,13 @@ async function handleApi(request, env, url) {
   const user = await auth.currentUser(request, env);
   if (!user) throw new HttpError(401, '로그인이 필요합니다');
 
+  if (path === '/api/stats' && method === 'GET') {
+    const days = Number(url.searchParams.get('days') || 30);
+    const apps = (await store.readApps(env)).filter((a) => !a.trashed);
+    const site = store.publicSite(await store.readSite(env), host);
+    return json(await stats.readStats(env, { days, apps, site }));
+  }
+
   if (path === '/api/site' && method === 'PUT') {
     const patch = await readBody(request);
     const saved = await store.writeSite(env, patch);
@@ -281,6 +289,8 @@ async function handleApi(request, env, url) {
       tags: body.tags,
       howto: body.howto,
       category: body.category,
+      pricing: body.pricing,
+      paidUrl: body.paidUrl,
       file,
     });
     return json({ app: result.app, analysis: result.analysis }, 201);

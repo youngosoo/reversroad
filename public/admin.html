@@ -6,20 +6,123 @@
 <title>관리자</title>
 <script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/style.css" />
+<style>
+/* 관리자 화면 전용 레이아웃 (공통 색·버튼·카드는 style.css 를 그대로 씁니다) */
+.admin { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side {
+  position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 18px; padding: 20px 14px;
+  background: var(--surface); border-right: 1px solid var(--border);
+}
+.side .brand { padding: 0 10px; }
+.side-group { margin: 16px 0 4px; padding: 0 10px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.side li { margin: 0; }
+.side-link {
+  display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px;
+  border-radius: 8px; color: var(--text-soft); font-size: 0.9375rem; font-weight: 500; text-decoration: none;
+}
+.side-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+.side-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.side-num { margin-left: auto; font-size: 0.8125rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.side-num.is-alert { color: var(--danger); }
+.side-dirty { flex: 0 0 8px; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--danger); }
+.side-foot { margin-top: auto; padding: 16px 10px 0; border-top: 1px solid var(--border); display: grid; gap: 12px; }
+.side-foot .user-chip { max-width: 100%; }
+.side-foot .row { gap: 6px; flex-wrap: nowrap; }
+.side-foot .btn { padding: 6px 9px; }
+.side-foot .theme-toggle { margin-left: auto; flex: 0 0 auto; }
+
+.admin-main { min-width: 0; padding: 0 32px 64px; }
+.admin-top { display: flex; align-items: center; gap: 12px; min-height: 76px; }
+.admin-top h1 { margin: 0; font-size: 1.5rem; outline: none; }
+.view { max-width: 1000px; }
+.view .panel { margin-bottom: 0; }
+.view .logo-meta { overflow-wrap: anywhere; }
+.checklist-card .hint { color: var(--muted); font-size: 0.875rem; margin: 0 0 1.25rem; }
+.menu-btn { display: none; }
+.side-backdrop { display: none; }
+
+.dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 22px; }
+.dash-stat { display: grid; gap: 2px; padding: 16px 18px; color: var(--text); text-decoration: none; }
+.dash-stat:hover { border-color: var(--accent); text-decoration: none; }
+.dash-stat span { font-size: 0.8125rem; color: var(--muted); }
+.dash-stat strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
+.checklist-card li > span:nth-child(2) { flex: 1; min-width: 0; }
+.checklist-card li .btn { align-self: center; flex: 0 0 auto; }
+
+.admin input[type="password"] {
+  width: 100%; padding: 10px 12px; background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+#notice { position: fixed; right: 24px; bottom: 24px; z-index: 60; max-width: min(440px, calc(100vw - 32px)); margin: 0; box-shadow: var(--shadow-lg); }
+
+@media (max-width: 900px) {
+  .admin { grid-template-columns: minmax(0, 1fr); }
+  .side {
+    position: fixed; inset: 0 auto 0 0; z-index: 50; width: min(280px, 84vw);
+    transform: translateX(-100%); visibility: hidden; transition: transform 0.2s, visibility 0.2s;
+  }
+  .side-open .side { transform: none; visibility: visible; transition: transform 0.2s; box-shadow: var(--shadow-lg); }
+  .side-open .side-backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(8, 10, 14, 0.55); }
+  .side-link { min-height: 44px; }
+  .menu-btn { display: inline-flex; min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  .admin-main { padding: 0 16px 48px; }
+  .admin-top { position: sticky; top: 0; z-index: 30; min-height: 64px; margin: 0 -16px 8px; padding: 0 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
+  .admin-top h1 { font-size: 1.25rem; }
+  #notice { right: 16px; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+</style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><img class="brand-logo" src="/assets/logo.png" width="28" height="28" alt="" /> <span>관리자</span></div>
-    <div class="spacer"></div>
-    <div id="userChip"></div>
-    <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="테마 전환" aria-label="테마 전환"></button>
-    <a class="btn small" href="/">홈으로</a>
-    <button class="btn small" id="logout">로그아웃</button>
-  </header>
+<div class="admin" id="admin">
+  <aside class="side" id="side">
+    <a class="brand" href="#dashboard"><img class="brand-logo" src="/assets/logo.png" width="28" height="28" alt="" /> <span>관리자</span></a>
+    <nav aria-label="관리자 메뉴">
+      <ul>
+        <li><a class="side-link" href="#dashboard" data-nav="dashboard">대시보드<span class="side-num is-alert" id="navFailed" hidden></span></a></li>
+      </ul>
+      <p class="side-group" id="navApps">앱</p>
+      <ul aria-labelledby="navApps">
+        <li><a class="side-link" href="#apps" data-nav="apps">앱 목록<span class="side-num" id="count"></span></a></li>
+        <li><a class="side-link" href="#add" data-nav="add">앱 추가</a></li>
+      </ul>
+      <p class="side-group" id="navSite">사이트</p>
+      <ul aria-labelledby="navSite">
+        <li><a class="side-link" href="#basic" data-nav="basic">기본 정보</a></li>
+        <li><a class="side-link" href="#home" data-nav="home">홈 화면·검색</a></li>
+        <li><a class="side-link" href="#logo" data-nav="logo">로고</a></li>
+        <li><a class="side-link" href="#banner" data-nav="banner">상단 배너</a></li>
+        <li><a class="side-link" href="#support" data-nav="support">후원 안내</a></li>
+      </ul>
+      <p class="side-group" id="navOps">운영</p>
+      <ul aria-labelledby="navOps">
+        <li><a class="side-link" href="#ads" data-nav="ads">광고·통계</a></li>
+        <li><a class="side-link" href="#password" data-nav="password">비밀번호</a></li>
+      </ul>
+    </nav>
+    <div class="side-foot">
+      <div id="userChip"></div>
+      <div class="row">
+        <a class="btn small" href="/" target="_blank" rel="noopener">사이트 보기</a>
+        <button class="btn small" type="button" id="logout">로그아웃</button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="테마 전환" aria-label="테마 전환"></button>
+      </div>
+    </div>
+  </aside>
+  <div class="side-backdrop" id="sideBackdrop"></div>
 
-  <div id="notice" class="notice" hidden></div>
+  <main class="admin-main" id="adminMain">
+    <div class="admin-top">
+      <button class="btn menu-btn" type="button" id="menuBtn" aria-controls="side" aria-expanded="false" aria-label="메뉴 열기">☰</button>
+      <h1 id="viewHeading" tabindex="-1">대시보드</h1>
+      <div class="spacer"></div>
+      <a class="btn primary small" id="topAdd" href="#add" hidden>앱 추가</a>
+    </div>
 
+    <div class="view" id="view-dashboard" data-view="dashboard" data-title="대시보드">
+  <div class="dash-stats" id="dashStats"></div>
   <section class="card checklist-card">
     <h2>AdSense 준비 점검</h2>
     <p class="hint">광고 심사에서 가장 자주 걸리는 항목을 자동으로 확인합니다. 빨간 항목을 먼저 해결하세요.</p>
@@ -39,9 +142,18 @@
       <a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a>
     </p>
   </section>
-
+    </div>
+    <div class="view" id="view-apps" data-view="apps" data-title="앱 목록" hidden>
+  <section>
+    <p class="muted small">
+      앱마다 두 줄로 표시됩니다 — 윗줄은 <b>이름·상태·분야·ID</b>, 아랫줄은 <b>설명·태그·사용법·설명서·날짜·버튼</b>입니다.
+      <b>비노출</b>로 바꾸면 목록·분야·sitemap 에서 빠집니다. <b>설명서</b> 버튼으로 사용설명서(.md)를 넣을 수 있습니다.
+    </p>
+    <div id="rows" class="admin-apps"></div>
+  </section>
+    </div>
+    <div class="view" id="view-add" data-view="add" data-title="앱 추가" hidden>
   <section class="card panel">
-    <h2>앱 추가</h2>
     <p class="hint">
       zip(안에 <span class="mono">index.html</span> 포함) 또는 <span class="mono">.html</span> 파일을 올리면
       파일을 읽어 <b>이름 · 설명 · 태그 · 사용방법</b>을 자동으로 채웁니다. <b>이름은 짧게(16자 이내)</b>, <b>ID는 짧은 영문</b>으로 만들어지며 언제든 직접 고칠 수 있습니다.
@@ -54,7 +166,7 @@
         </div>
         <div class="field">
           <label for="id">ID (주소, 짧은 영문 · 비우면 자동)</label>
-          <input id="id" name="id" type="text" pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="budget" />
+          <input id="id" name="id" type="text" pattern="[a-z0-9][a-z0-9\-]{0,39}" placeholder="budget" />
         </div>
         <div class="field">
           <label for="category">분야 <span class="muted">(파일을 올리면 자동 분류)</span></label>
@@ -98,46 +210,82 @@
       </div>
     </form>
   </section>
-
+    </div>
+    <div class="view" id="view-basic" data-view="basic" data-title="기본 정보" hidden>
   <section class="card panel">
-    <h2>등록된 앱 <span class="muted" id="count"></span></h2>
-    <p class="hint">
-      앱마다 두 줄로 표시됩니다 — 윗줄은 <b>이름·상태·분야·ID</b>, 아랫줄은 <b>설명·태그·사용법·설명서·날짜·버튼</b>입니다.
-      <b>비노출</b>로 바꾸면 목록·분야·sitemap 에서 빠집니다. <b>설명서</b> 버튼으로 사용설명서(.md)를 넣을 수 있습니다.
-    </p>
-    <div id="rows" class="admin-apps"></div>
-  </section>
-
-  <section class="card panel">
-    <h2>관리자 비밀번호</h2>
-    <p class="hint">
-      비밀번호 하나로 로그인할 수 있습니다. <b>평문은 저장되지 않고</b> scrypt 해시만 서버의 <span class="mono">data/admin.json</span> 에 남습니다(저장소에는 올라가지 않습니다).
-      현재 상태: <b id="pwStatus">확인 중…</b>
-    </p>
-    <form id="pwForm">
+    <p class="hint">사이트 이름·운영자·문의 이메일·도메인입니다. 광고 심사에 필요하며, 저장하면 모든 공개 페이지에 바로 반영됩니다.</p>
+    <form id="basicForm">
       <div class="form-grid">
         <div class="field">
-          <label for="pw_current">현재 비밀번호</label>
-          <input id="pw_current" type="password" autocomplete="current-password" />
+          <label for="s_name">사이트 이름</label>
+          <input id="s_name" type="text" maxlength="40" placeholder="예: 만들기방" />
         </div>
         <div class="field">
-          <label for="pw_next">새 비밀번호 <span class="muted">(8자 이상)</span></label>
-          <input id="pw_next" type="password" autocomplete="new-password" />
+          <label for="s_owner">운영자 이름 <span class="muted">(푸터·정책에 표시)</span></label>
+          <input id="s_owner" type="text" maxlength="40" placeholder="예: 홍길동" />
         </div>
         <div class="field">
-          <label for="pw_confirm">새 비밀번호 확인</label>
-          <input id="pw_confirm" type="password" autocomplete="new-password" />
+          <label for="s_email">문의 이메일 <span class="muted">(필수)</span></label>
+          <input id="s_email" type="text" maxlength="120" placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label for="s_domain">도메인 <span class="muted">(https 포함)</span></label>
+          <input id="s_domain" type="text" maxlength="120" placeholder="https://myhome.example.com" />
+        </div>
+        <div class="field full">
+          <label for="s_tagline">한 줄 소개</label>
+          <input id="s_tagline" type="text" maxlength="80" />
+        </div>
+        <div class="field full">
+          <label for="s_admin">관리자 링크 주소 <span class="muted">(공개 사이트의 “관리자” 버튼이 가리킬 곳)</span></label>
+          <input id="s_admin" type="text" maxlength="200" placeholder="http://localhost:3000/admin.html" />
+          <span class="muted small">이 PC에서만 쓰려면 그대로 두세요. 외부에서도 관리하려면 터널·도메인 주소를 넣으세요.</span>
+        </div>
+        <div class="field full">
+          <label class="row" style="gap:8px;cursor:pointer">
+            <input type="checkbox" id="s_show_admin" style="width:auto" />
+            <span>상단 메뉴에 "관리자" 링크 표시 <span class="muted">(보안상 기본 숨김 — /admin.html 로 직접 접속)</span></span>
+          </label>
         </div>
       </div>
       <div class="form-footer">
-        <button class="btn primary" type="submit" id="pwSaveBtn">비밀번호 변경</button>
-        <span class="muted" id="pwFormStatus"></span>
+        <button class="btn primary" type="submit" id="basicSaveBtn" data-needs-site disabled>기본 정보 저장</button>
+        <span class="muted" id="basicStatus"></span>
       </div>
     </form>
   </section>
-
+    </div>
+    <div class="view" id="view-home" data-view="home" data-title="홈 화면·검색" hidden>
+  <section class="card panel">
+    <p class="hint">홈 화면의 제목과 검색 결과에 나오는 문구입니다.</p>
+    <form id="homeForm">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="s_home_title">홈 제목 <span class="muted">(검색 결과에 나오는 제목 · 검색어를 앞쪽에)</span></label>
+          <input id="s_home_title" type="text" maxlength="80" placeholder="무료 온라인 도구 모음 — 설치 없는 웹앱" />
+        </div>
+        <div class="field full">
+          <label for="s_home_heading">홈 큰 제목(H1) <span class="muted">(화면에 크게 보이는 문장)</span></label>
+          <input id="s_home_heading" type="text" maxlength="80" placeholder="설치 없이 바로 쓰는 무료 온라인 도구" />
+        </div>
+        <div class="field full">
+          <label for="s_home_desc">홈 설명 <span class="muted">(meta description · {count} 는 앱 개수로 바뀝니다)</span></label>
+          <textarea id="s_home_desc" rows="3" maxlength="300"></textarea>
+        </div>
+        <div class="field full">
+          <label for="s_description">사이트 설명 <span class="muted">(검색 결과에 표시, 80~160자 권장)</span></label>
+          <input id="s_description" type="text" maxlength="300" />
+        </div>
+      </div>
+      <div class="form-footer">
+        <button class="btn primary" type="submit" id="homeSaveBtn" data-needs-site disabled>홈 화면·검색 저장</button>
+        <span class="muted" id="homeStatus"></span>
+      </div>
+    </form>
+  </section>
+    </div>
+    <div class="view" id="view-logo" data-view="logo" data-title="로고" hidden>
   <section class="card panel logo-panel">
-    <h2>브랜드 로고</h2>
     <p class="hint">
       상단 메뉴·파비콘·검색 결과·관리자 화면에 쓰이는 로고입니다. 이미지를 올리면 모든 페이지에 바로 적용됩니다.
     </p>
@@ -156,9 +304,9 @@
       </div>
     </div>
   </section>
-
+    </div>
+    <div class="view" id="view-banner" data-view="banner" data-title="상단 배너" hidden>
   <section class="card panel">
-    <h2>상단 배너</h2>
     <p class="hint">
       사이트 맨 위에 <strong>고정(sticky)</strong>으로 붙는 홍보 배너입니다. 체크한 뒤 저장하면 모든 페이지에 바로 나타납니다.
       이미지를 올리면 이미지 배너, 올리지 않으면 아래 문구로 만든 글자 배너가 나옵니다.
@@ -219,98 +367,14 @@
         </div>
       </div>
       <div class="form-footer">
-        <button class="btn primary" type="submit" id="bannerSaveBtn">배너 저장</button>
+        <button class="btn primary" type="submit" id="bannerSaveBtn" data-needs-site disabled>배너 저장</button>
         <span class="muted" id="bannerSaveStatus"></span>
       </div>
     </form>
   </section>
-
+    </div>
+    <div class="view" id="view-support" data-view="support" data-title="후원 안내" hidden>
   <section class="card panel">
-    <h2>사이트 설정</h2>
-    <p class="hint">
-      광고 심사에 필요한 사이트 이름·운영자·문의 이메일·도메인·AdSense 게시자 ID를 여기서 입력합니다. 저장하면 모든 공개 페이지에 바로 반영됩니다.
-    </p>
-    <form id="siteForm">
-      <div class="form-grid">
-        <div class="field">
-          <label for="s_name">사이트 이름</label>
-          <input id="s_name" type="text" maxlength="40" placeholder="예: 만들기방" />
-        </div>
-        <div class="field">
-          <label for="s_owner">운영자 이름 <span class="muted">(푸터·정책에 표시)</span></label>
-          <input id="s_owner" type="text" maxlength="40" placeholder="예: 홍길동" />
-        </div>
-        <div class="field">
-          <label for="s_email">문의 이메일 <span class="muted">(필수)</span></label>
-          <input id="s_email" type="text" maxlength="120" placeholder="you@example.com" />
-        </div>
-        <div class="field">
-          <label for="s_domain">도메인 <span class="muted">(https 포함)</span></label>
-          <input id="s_domain" type="text" maxlength="120" placeholder="https://myhome.example.com" />
-        </div>
-        <div class="field full">
-          <label for="s_admin">관리자 링크 주소 <span class="muted">(공개 사이트의 “관리자” 버튼이 가리킬 곳)</span></label>
-          <input id="s_admin" type="text" maxlength="200" placeholder="http://localhost:3000/admin.html" />
-          <span class="muted small">이 PC에서만 쓰려면 그대로 두세요. 외부에서도 관리하려면 터널·도메인 주소를 넣으세요.</span>
-        </div>
-        <div class="field full">
-          <label for="s_home_title">홈 제목 <span class="muted">(검색 결과에 나오는 제목 · 검색어를 앞쪽에)</span></label>
-          <input id="s_home_title" type="text" maxlength="80" placeholder="무료 온라인 도구 모음 — 설치 없는 웹앱" />
-        </div>
-        <div class="field full">
-          <label for="s_home_heading">홈 큰 제목(H1) <span class="muted">(화면에 크게 보이는 문장)</span></label>
-          <input id="s_home_heading" type="text" maxlength="80" placeholder="설치 없이 바로 쓰는 무료 온라인 도구" />
-        </div>
-        <div class="field full">
-          <label for="s_home_desc">홈 설명 <span class="muted">(meta description · {count} 는 앱 개수로 바뀝니다)</span></label>
-          <textarea id="s_home_desc" rows="3" maxlength="300"></textarea>
-        </div>
-        <div class="field full">
-          <label class="row" style="gap:8px;cursor:pointer">
-            <input type="checkbox" id="s_show_admin" style="width:auto" />
-            <span>상단 메뉴에 "관리자" 링크 표시 <span class="muted">(보안상 기본 숨김 — /admin.html 로 직접 접속)</span></span>
-          </label>
-        </div>
-        <div class="field full">
-          <label for="s_tagline">한 줄 소개</label>
-          <input id="s_tagline" type="text" maxlength="80" />
-        </div>
-        <div class="field full">
-          <label for="s_description">사이트 설명 <span class="muted">(검색 결과에 표시, 80~160자 권장)</span></label>
-          <input id="s_description" type="text" maxlength="300" />
-        </div>
-        <div class="field">
-          <label for="s_adsense">AdSense 게시자 ID</label>
-          <input id="s_adsense" type="text" maxlength="40" placeholder="ca-pub-0000000000000000" />
-        </div>
-        <div class="field full">
-          <label class="row" style="gap:8px;cursor:pointer">
-            <input type="checkbox" id="s_ads_in_apps" style="width:auto" />
-            <span>업로드한 앱 화면에도 광고 넣기 (앱 HTML 의 head·하단에 자동 삽입)</span>
-          </label>
-        </div>
-        <div class="field">
-          <label for="s_slot_display">콘텐츠 광고 슬롯 ID <span class="muted">(디스플레이)</span></label>
-          <input id="s_slot_display" type="text" maxlength="20" placeholder="3546973622" />
-        </div>
-        <div class="field">
-          <label for="s_slot">본문 광고 슬롯 ID <span class="muted">(선택)</span></label>
-          <input id="s_slot" type="text" maxlength="20" placeholder="1234567890" />
-        </div>
-        <div class="field">
-          <label for="s_ga4">GA4 측정 ID <span class="muted">(선택)</span></label>
-          <input id="s_ga4" type="text" maxlength="30" placeholder="G-XXXXXXXXXX" />
-        </div>
-      </div>
-      <div class="form-footer">
-        <button class="btn primary" type="submit" id="siteSaveBtn">설정 저장</button>
-        <span class="muted" id="siteStatus"></span>
-      </div>
-    </form>
-  </section>
-
-  <section class="card panel">
-    <h2>후원 안내</h2>
     <p class="hint">
       메인 페이지 아래쪽에 후원 안내 카드를 보여 줍니다. 방문자는 버튼 한 번으로 계좌번호를 복사할 수 있습니다.
       켜 두지 않으면 사이트 어디에도 나오지 않습니다.
@@ -359,7 +423,6 @@
             <input id="sup_holder_3" type="text" maxlength="30" aria-label="계좌 3 예금주" placeholder="예금주" />
           </div>
         </div>
-      </div>
         <div class="field full">
           <label class="row" style="gap:8px;cursor:pointer">
             <input type="checkbox" id="sup_donors_on" style="width:auto" />
@@ -381,12 +444,78 @@
         </div>
       </div>
       <div class="form-footer">
-        <button class="btn primary" type="submit" id="supSaveBtn">후원 안내 저장</button>
+        <button class="btn primary" type="submit" id="supSaveBtn" data-needs-site disabled>후원 안내 저장</button>
         <span class="muted" id="supStatus"></span>
       </div>
     </form>
   </section>
+    </div>
+    <div class="view" id="view-ads" data-view="ads" data-title="광고·통계" hidden>
+  <section class="card panel">
+    <p class="hint">AdSense 게시자 ID와 광고 슬롯, GA4 측정 ID를 입력합니다.</p>
+    <form id="adsForm">
+      <div class="form-grid">
+        <div class="field">
+          <label for="s_adsense">AdSense 게시자 ID</label>
+          <input id="s_adsense" type="text" maxlength="40" placeholder="ca-pub-0000000000000000" />
+        </div>
+        <div class="field">
+          <label for="s_ga4">GA4 측정 ID <span class="muted">(선택)</span></label>
+          <input id="s_ga4" type="text" maxlength="30" placeholder="G-XXXXXXXXXX" />
+        </div>
+        <div class="field">
+          <label for="s_slot_display">콘텐츠 광고 슬롯 ID <span class="muted">(디스플레이)</span></label>
+          <input id="s_slot_display" type="text" maxlength="20" placeholder="3546973622" />
+        </div>
+        <div class="field">
+          <label for="s_slot">본문 광고 슬롯 ID <span class="muted">(선택)</span></label>
+          <input id="s_slot" type="text" maxlength="20" placeholder="1234567890" />
+        </div>
+        <div class="field full">
+          <label class="row" style="gap:8px;cursor:pointer">
+            <input type="checkbox" id="s_ads_in_apps" style="width:auto" />
+            <span>업로드한 앱 화면에도 광고 넣기 (앱 HTML 의 head·하단에 자동 삽입)</span>
+          </label>
+        </div>
+      </div>
+      <div class="form-footer">
+        <button class="btn primary" type="submit" id="adsSaveBtn" data-needs-site disabled>광고·통계 저장</button>
+        <span class="muted" id="adsStatus"></span>
+      </div>
+    </form>
+  </section>
+    </div>
+    <div class="view" id="view-password" data-view="password" data-title="비밀번호" hidden>
+  <section class="card panel">
+    <p class="hint">
+      비밀번호 하나로 로그인할 수 있습니다. <b>평문은 저장되지 않고</b> scrypt 해시만 서버의 <span class="mono">data/admin.json</span> 에 남습니다(저장소에는 올라가지 않습니다).
+      현재 상태: <b id="pwStatus">확인 중…</b>
+    </p>
+    <form id="pwForm">
+      <div class="form-grid">
+        <div class="field">
+          <label for="pw_current">현재 비밀번호</label>
+          <input id="pw_current" type="password" autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="pw_next">새 비밀번호 <span class="muted">(8자 이상)</span></label>
+          <input id="pw_next" type="password" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="pw_confirm">새 비밀번호 확인</label>
+          <input id="pw_confirm" type="password" autocomplete="new-password" />
+        </div>
+      </div>
+      <div class="form-footer">
+        <button class="btn primary" type="submit" id="pwSaveBtn">비밀번호 변경</button>
+        <span class="muted" id="pwFormStatus"></span>
+      </div>
+    </form>
+  </section>
+    </div>
+  </main>
 </div>
+<div id="notice" class="notice" role="status" hidden></div>
 
 <dialog class="modal" id="editModal">
   <form id="editForm" method="dialog">
@@ -407,7 +536,7 @@
         </div>
         <div class="field">
           <label for="e_id">ID (주소) <span class="muted">변경하면 링크가 바뀝니다</span></label>
-          <input id="e_id" type="text" pattern="[a-z0-9][a-z0-9-]{0,39}" placeholder="short-english-id" />
+          <input id="e_id" type="text" pattern="[a-z0-9][a-z0-9\-]{0,39}" placeholder="short-english-id" />
         </div>
         <div class="field">
           <label for="e_tags">태그 (쉼표 구분)</label>
@@ -526,11 +655,13 @@ let siteSecurity = null;
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+let noticeTimer = 0;
 function say(msg, kind = 'ok') {
   notice.hidden = !msg;
   notice.className = 'notice ' + kind;
   notice.textContent = msg;
-  if (msg) setTimeout(() => { notice.hidden = true; }, 5000);
+  clearTimeout(noticeTimer);
+  if (msg) noticeTimer = setTimeout(() => { notice.hidden = true; }, 5000);
 }
 function dateOnly(iso) {
   const d = new Date(iso);
@@ -550,13 +681,104 @@ function updateNameHint() {
 
 async function api(url, options = {}) {
   const res = await fetch(url, options);
-  if (res.status === 401) { location.href = '/login.html?next=/admin.html'; throw new Error('로그인이 필요합니다'); }
+  if (res.status === 401) { location.href = '/login.html?next=' + encodeURIComponent('/admin.html' + location.hash); throw new Error('로그인이 필요합니다'); }
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { /* ignore */ }
   if (!res.ok) throw new Error((data && data.error) || text || ('HTTP ' + res.status));
   return data;
 }
+
+// ------------------------------------------------------------- 메뉴 전환 (#apps 처럼 주소로 구분)
+
+const views = [...document.querySelectorAll('[data-view]')];
+const viewHeading = document.getElementById('viewHeading');
+const adminBox = document.getElementById('admin');
+const side = document.getElementById('side');
+const menuBtn = document.getElementById('menuBtn');
+
+function currentView() {
+  const key = location.hash.slice(1);
+  return views.some((v) => v.dataset.view === key) ? key : 'dashboard';
+}
+
+function updateTitle() {
+  document.title = `${viewHeading.textContent} · ${(siteData && siteData.name) || '관리자'}`;
+}
+
+function showView({ focus = true } = {}) {
+  const key = currentView();
+  for (const v of views) v.hidden = v.dataset.view !== key;
+  for (const a of side.querySelectorAll('[data-nav]')) {
+    if (a.dataset.nav === key) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  viewHeading.textContent = views.find((v) => v.dataset.view === key).dataset.title;
+  document.getElementById('topAdd').hidden = key !== 'apps';
+  updateTitle();
+  toggleMenu(false, { restoreFocus: false });
+  window.scrollTo(0, 0);
+  if (focus) viewHeading.focus({ preventScroll: true });
+}
+
+/** 좁은 화면에서만 쓰는 메뉴 서랍 */
+function toggleMenu(open, { restoreFocus = true } = {}) {
+  const wasOpen = adminBox.classList.contains('side-open');
+  adminBox.classList.toggle('side-open', open);
+  document.getElementById('adminMain').inert = open;
+  menuBtn.setAttribute('aria-expanded', String(open));
+  if (open) (side.querySelector('[aria-current]') || side.querySelector('a')).focus();
+  else if (wasOpen && restoreFocus) menuBtn.focus();
+}
+
+menuBtn.addEventListener('click', () => toggleMenu(true));
+document.getElementById('sideBackdrop').addEventListener('click', () => toggleMenu(false));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && adminBox.classList.contains('side-open')) toggleMenu(false);
+});
+side.addEventListener('click', (e) => {
+  // 이미 보고 있는 메뉴를 누르면 주소가 그대로라 hashchange 가 없으므로 직접 닫습니다
+  const link = e.target.closest('a[href^="#"]');
+  if (link && link.hash === location.hash) toggleMenu(false);
+});
+window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => {
+  if (e.matches) toggleMenu(false, { restoreFocus: false });
+});
+window.addEventListener('hashchange', () => showView());
+
+// ------------------------------------------------------------- 저장하지 않은 내용 표시
+
+const FORMS = { add: 'addForm', basic: 'basicForm', home: 'homeForm', banner: 'bannerForm', support: 'supportForm', ads: 'adsForm', password: 'pwForm' };
+const savedState = {};
+
+function formState(key) {
+  const form = document.getElementById(FORMS[key]);
+  return JSON.stringify([...form.querySelectorAll('input, select, textarea')]
+    .filter((el) => el.id !== 'autoFill' && (el.type !== 'file' || key === 'add'))
+    .map((el) => (el.type === 'checkbox' ? el.checked : el.value)));
+}
+function isDirty(key) { return key in savedState && savedState[key] !== formState(key); }
+function dirtyKeys() { return Object.keys(FORMS).filter(isDirty); }
+
+function renderDirty(key) {
+  const link = side.querySelector(`[data-nav="${key}"]`);
+  const dot = link.querySelector('.side-dirty');
+  const dirty = isDirty(key);
+  if (dirty && !dot) link.insertAdjacentHTML('beforeend', '<span class="side-dirty" title="저장하지 않은 내용이 있습니다"><span class="sr-only">저장 안 함</span></span>');
+  else if (!dirty && dot) dot.remove();
+}
+/** 지금 입력값을 "저장된 상태"로 기억합니다 */
+function markSaved(key) { savedState[key] = formState(key); renderDirty(key); }
+
+for (const [key, id] of Object.entries(FORMS)) {
+  const form = document.getElementById(id);
+  form.addEventListener('input', () => renderDirty(key));
+  form.addEventListener('change', () => renderDirty(key));
+}
+let leaving = false;
+window.addEventListener('beforeunload', (e) => {
+  if (!leaving && dirtyKeys().length) e.preventDefault();
+});
 
 let categoriesCache = [];
 
@@ -724,6 +946,7 @@ function applyAnalysis(analysis, { force = false } = {}) {
   if (force || !F.howto.value.trim()) F.howto.value = g.howto || F.howto.value;
   updateNameHint();
   renderAnalysis(analysisBox, analysis);
+  renderDirty('add');
 }
 
 async function analyzeFile(file) {
@@ -785,11 +1008,14 @@ addForm.addEventListener('submit', async (e) => {
     lastAnalysis = null;
     reanalyzeBtn.disabled = true;
     addStatus.textContent = '';
+    updateNameHint();
+    markSaved('add');
     const secNote = (removedSecrets && removedSecrets.length)
       ? ` · ⚠ 보안을 위해 API 키 ${removedSecrets.length}건(${removedSecrets.map((f) => f.name).join(', ')})을 제거했습니다. 키는 앱의 "API 키 관리"에서 직접 입력하세요.`
       : (removedBlocks && removedBlocks.length ? ' · 업로드 파일에 포함돼 있던 외부 서비스 설정(키·토큰)을 제거했습니다.' : '');
     say(`"${app.name}" 추가 완료 → /${app.path}${secNote}`, secNote ? 'info' : 'ok');
     await loadApps();
+    if (currentView() === 'add') location.hash = 'apps';
   } catch (err) {
     addStatus.textContent = '';
     say(err.message, 'err');
@@ -803,10 +1029,10 @@ addForm.addEventListener('submit', async (e) => {
 async function loadApps() {
   const { apps } = await api('/api/apps?all=1');
   appsCache = apps;
-  document.getElementById('count').textContent = apps.length ? `(${apps.length})` : '(0)';
+  document.getElementById('count').textContent = String(apps.length);
   renderChecklist();
   if (!apps.length) {
-    rows.innerHTML = '<div class="card empty">아직 앱이 없습니다. 위에서 첫 앱을 추가해 보세요.</div>';
+    rows.innerHTML = '<div class="card empty">아직 앱이 없습니다. <a href="#add">첫 앱을 추가해 보세요.</a></div>';
     return;
   }
   rows.innerHTML = apps.map((a) => {
@@ -993,6 +1219,8 @@ document.getElementById('editSave').addEventListener('click', async () => {
 });
 
 document.getElementById('logout').addEventListener('click', async () => {
+  if (dirtyKeys().length && !confirm('저장하지 않은 내용이 있습니다. 로그아웃할까요?')) return;
+  leaving = true;
   await fetch('/auth/logout', { method: 'POST' });
   location.href = '/';
 });
@@ -1182,7 +1410,9 @@ document.getElementById('bannerForm').addEventListener('submit', async (e) => {
         },
       }),
     });
+    siteData = site;
     fillBanner(site.banner);
+    renderChecklist();
     status.textContent = '저장되었습니다';
     say(site.banner.enabled ? '상단 배너를 저장했습니다. 모든 페이지 맨 위에 바로 나타납니다.' : '상단 배너를 저장했습니다(현재 꺼짐).');
   } catch (err) {
@@ -1202,6 +1432,7 @@ function fillBanner(banner = {}) {
   BAN.subtitle.value = banner.subtitle || '';
   BAN.button.value = banner.button || '';
   BAN.alt.value = banner.alt || '';
+  markSaved('banner');
   loadBanner();
 }
 
@@ -1240,6 +1471,7 @@ function donorRow(donor = {}) {
   row.querySelector('[data-remove]').addEventListener('click', () => {
     row.remove();
     updateDonorTotal();
+    renderDirty('support');
   });
   row.addEventListener('input', updateDonorTotal);
   return row;
@@ -1270,6 +1502,7 @@ function fillDonors(donors = []) {
 document.getElementById('donorAdd').addEventListener('click', () => {
   SUP.donorRows.appendChild(donorRow({}));
   updateDonorTotal();
+  renderDirty('support');
 });
 
 function fillSupport(support = {}) {
@@ -1286,6 +1519,7 @@ function fillSupport(support = {}) {
     row.account.value = account.account || '';
     row.holder.value = account.holder || '';
   });
+  markSaved('support');
 }
 
 document.getElementById('supportForm').addEventListener('submit', async (e) => {
@@ -1314,7 +1548,9 @@ document.getElementById('supportForm').addEventListener('submit', async (e) => {
         },
       }),
     });
+    siteData = site;
     fillSupport(site.support);
+    renderChecklist();
     status.textContent = '저장되었습니다';
     say(site.support.enabled ? '후원 안내를 저장했습니다. 메인 페이지에 바로 반영됩니다.' : '후원 안내를 저장했습니다(현재 꺼짐).');
   } catch (err) {
@@ -1348,36 +1584,107 @@ const S = {
 
 let siteData = null;
 
-function fillSite(site) {
-  siteData = site;
-  document.title = `관리자 · ${site.name || '사이트'}`;
+function fillBasic(site) {
   S.name.value = site.name || '';
   S.owner.value = site.owner === '운영자' ? '' : site.owner || '';
   S.email.value = site.email || '';
   S.domain.value = site.domain || '';
   S.tagline.value = site.tagline || '';
+  S.admin.value = site.adminUrl || '';
+  S.showAdmin.checked = Boolean(site.showAdminLink);
+  markSaved('basic');
+}
+
+function fillHome(site) {
+  S.homeTitle.value = site.homeTitle || '';
+  S.homeHeading.value = site.homeHeading || '';
+  S.homeDesc.value = site.homeDescription || '';
   S.description.value = site.description || '';
+  markSaved('home');
+}
+
+function fillAds(site) {
   S.adsense.value = (site.adsense && site.adsense.client) || '';
   S.slot.value = (site.adsense && site.adsense.slotInline) || '';
   S.slotDisplay.value = (site.adsense && site.adsense.slotDisplay) || '';
   S.adsInApps.checked = !(site.adsense && site.adsense.inApps === false);
   S.ga4.value = (site.analytics && site.analytics.ga4) || '';
-  S.admin.value = site.adminUrl || '';
-  S.homeTitle.value = site.homeTitle || '';
-  S.homeHeading.value = site.homeHeading || '';
-  S.homeDesc.value = site.homeDescription || '';
-  S.showAdmin.checked = Boolean(site.showAdminLink);
-  fillSupport(site.support);
-  fillBanner(site.banner);
+  markSaved('ads');
 }
 
 async function loadSite() {
   const { site, security } = await api('/api/site');
-  fillSite(site);
+  siteData = site;
+  fillBasic(site);
+  fillHome(site);
+  fillAds(site);
+  fillSupport(site.support);
+  fillBanner(site.banner);
+  // 불러오기 전에 저장하면 빈 값으로 덮어쓰게 되므로, 다 채운 뒤에 저장을 허용합니다
+  for (const btn of document.querySelectorAll('[data-needs-site]')) btn.disabled = false;
+  updateTitle();
   siteSecurity = security || null;
   renderPasswordStatus();
   renderChecklist();
 }
+
+/** 사이트 설정을 나눠 저장합니다. 보낸 항목만 바뀌고, 다른 메뉴의 입력값은 건드리지 않습니다. */
+function bindSiteForm({ form, button, status, label, collect, fill }) {
+  document.getElementById(form).addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById(button);
+    const out = document.getElementById(status);
+    btn.disabled = true;
+    out.textContent = '저장 중...';
+    try {
+      const { site } = await api('/api/site', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(collect()),
+      });
+      siteData = site;
+      fill(site);
+      updateTitle();
+      renderChecklist();
+      out.textContent = '저장되었습니다';
+      say(`${label} 설정을 저장했습니다.`);
+    } catch (err) {
+      out.textContent = '';
+      say(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+}
+
+bindSiteForm({
+  form: 'basicForm', button: 'basicSaveBtn', status: 'basicStatus', label: '기본 정보', fill: fillBasic,
+  collect: () => ({
+    name: S.name.value,
+    owner: S.owner.value,
+    email: S.email.value,
+    domain: S.domain.value,
+    tagline: S.tagline.value,
+    adminUrl: S.admin.value,
+    showAdminLink: S.showAdmin.checked,
+  }),
+});
+bindSiteForm({
+  form: 'homeForm', button: 'homeSaveBtn', status: 'homeStatus', label: '홈 화면·검색', fill: fillHome,
+  collect: () => ({
+    homeTitle: S.homeTitle.value,
+    homeHeading: S.homeHeading.value,
+    homeDescription: S.homeDesc.value,
+    description: S.description.value,
+  }),
+});
+bindSiteForm({
+  form: 'adsForm', button: 'adsSaveBtn', status: 'adsStatus', label: '광고·통계', fill: fillAds,
+  collect: () => ({
+    adsense: { client: S.adsense.value, slotInline: S.slot.value, slotDisplay: S.slotDisplay.value, inApps: S.adsInApps.checked },
+    analytics: { ga4: S.ga4.value },
+  }),
+});
 
 // -------------------------------------------------------- 관리자 비밀번호
 
@@ -1421,45 +1728,10 @@ document.getElementById('pwForm').addEventListener('submit', async (e) => {
     e.target.reset();
     status.textContent = '';
     say('관리자 비밀번호를 변경했습니다. 다음 로그인부터 새 비밀번호를 쓰세요.');
-    await loadSite();
-  } catch (err) {
-    status.textContent = '';
-    say(err.message, 'err');
-  } finally {
-    btn.disabled = false;
-  }
-});
-
-document.getElementById('siteForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('siteSaveBtn');
-  const status = document.getElementById('siteStatus');
-  btn.disabled = true;
-  status.textContent = '저장 중...';
-  try {
-    const { site } = await api('/api/site', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        name: S.name.value,
-        owner: S.owner.value,
-        email: S.email.value,
-        domain: S.domain.value,
-        adminUrl: S.admin.value,
-        homeTitle: S.homeTitle.value,
-        homeHeading: S.homeHeading.value,
-        homeDescription: S.homeDesc.value,
-        showAdminLink: S.showAdmin.checked,
-        tagline: S.tagline.value,
-        description: S.description.value,
-        adsense: { client: S.adsense.value, slotInline: S.slot.value, slotDisplay: S.slotDisplay.value, inApps: S.adsInApps.checked },
-        analytics: { ga4: S.ga4.value },
-      }),
-    });
-    fillSite(site);
+    markSaved('password');
+    siteSecurity = (await api('/api/site')).security || siteSecurity; // 다른 메뉴의 입력값은 그대로 둡니다
+    renderPasswordStatus();
     renderChecklist();
-    status.textContent = '저장되었습니다';
-    say('사이트 설정을 저장했습니다.');
   } catch (err) {
     status.textContent = '';
     say(err.message, 'err');
@@ -1483,28 +1755,40 @@ function renderChecklist() {
   const withHowto = visible.filter((a) => (a.howto || '').length >= 20).length;
 
   const rows = [
-    ['도메인 연결 (https, localhost 아님)', /^https:\/\//.test(domain) && !/localhost|127\.0\.0\.1/.test(domain), 'AdSense 심사는 실제 도메인에서만 가능합니다. 도메인을 연결하고 사이트 설정에 입력하세요.'],
-    ['문의 이메일 입력', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), '개인정보처리방침·문의 페이지에 표시됩니다. 심사 시 필수 항목입니다.'],
-    ['운영자 이름 입력', Boolean(siteData.owner && siteData.owner !== '운영자'), '푸터와 정책 페이지에 표시됩니다.'],
-    ['AdSense 게시자 ID 입력', /^ca-pub-\d{10,}$/.test(client), 'AdSense에서 사이트를 추가하고 받은 ca-pub-… 값을 넣으면 모든 페이지에 광고 스크립트가 삽입됩니다.'],
-    ['앱 5개 이상 등록', visible.length >= 5, `노출 ${visible.length}개${hiddenCount ? ` (비노출 ${hiddenCount}개 제외)` : ''}. 앱(콘텐츠)이 너무 적으면 "가치가 낮은 콘텐츠"로 거절될 수 있습니다.`],
-    ['모든 앱에 설명 등록', visible.length > 0 && withDesc === visible.length, `${withDesc}/${visible.length}개 완료. 설명이 없으면 페이지가 빈약해 보입니다.`],
-    ['모든 앱에 사용법 등록', visible.length > 0 && withHowto === visible.length, `${withHowto}/${visible.length}개 완료. 사용법은 심사에서 "유용한 콘텐츠"로 평가됩니다.`],
+    ['도메인 연결 (https, localhost 아님)', /^https:\/\//.test(domain) && !/localhost|127\.0\.0\.1/.test(domain), 'AdSense 심사는 실제 도메인에서만 가능합니다. 도메인을 연결하고 기본 정보에 입력하세요.', 'basic'],
+    ['문의 이메일 입력', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email), '개인정보처리방침·문의 페이지에 표시됩니다. 심사 시 필수 항목입니다.', 'basic'],
+    ['운영자 이름 입력', Boolean(siteData.owner && siteData.owner !== '운영자'), '푸터와 정책 페이지에 표시됩니다.', 'basic'],
+    ['AdSense 게시자 ID 입력', /^ca-pub-\d{10,}$/.test(client), 'AdSense에서 사이트를 추가하고 받은 ca-pub-… 값을 넣으면 모든 페이지에 광고 스크립트가 삽입됩니다.', 'ads'],
+    ['앱 5개 이상 등록', visible.length >= 5, `노출 ${visible.length}개${hiddenCount ? ` (비노출 ${hiddenCount}개 제외)` : ''}. 앱(콘텐츠)이 너무 적으면 "가치가 낮은 콘텐츠"로 거절될 수 있습니다.`, 'add'],
+    ['모든 앱에 설명 등록', visible.length > 0 && withDesc === visible.length, `${withDesc}/${visible.length}개 완료. 설명이 없으면 페이지가 빈약해 보입니다.`, 'apps'],
+    ['모든 앱에 사용법 등록', visible.length > 0 && withHowto === visible.length, `${withHowto}/${visible.length}개 완료. 사용법은 심사에서 "유용한 콘텐츠"로 평가됩니다.`, 'apps'],
     ['필수 페이지 준비 (소개·문의·개인정보·약관)', true, '자동으로 제공됩니다. 실제 이메일만 채우면 됩니다.'],
     ['robots.txt · sitemap.xml 제공', true, '/robots.txt, /sitemap.xml 로 접근 가능합니다. AdSense 승인 후 Search Console에 제출하세요.'],
-    ['관리자 비밀번호 설정', Boolean(siteSecurity && siteSecurity.passwordSet), siteSecurity && siteSecurity.passwordSet ? '비밀번호 로그인을 쓸 수 있습니다.' : '위의 “관리자 비밀번호”에서 새 비밀번호를 설정하세요.'],
+    ['관리자 비밀번호 설정', Boolean(siteSecurity && siteSecurity.passwordSet), siteSecurity && siteSecurity.passwordSet ? '비밀번호 로그인을 쓸 수 있습니다.' : '비밀번호 메뉴에서 새 비밀번호를 설정하세요.', 'password'],
     ['OAuth 허용목록 제한', Boolean(siteSecurity) && !siteSecurity.openOAuth, siteSecurity && siteSecurity.openOAuth ? 'ADMIN_LOGINS 가 * 로 열려 있어 “로그인한 모든 계정”이 관리자가 될 수 있습니다. .env 에 본인 GitHub 아이디/이메일만 적으세요.' : '허용된 계정만 관리자로 로그인할 수 있습니다.'],
     ['개발용 로그인 꺼짐', Boolean(siteSecurity) && !siteSecurity.allowDevLogin, siteSecurity && siteSecurity.allowDevLogin ? '.env 의 ALLOW_DEV_LOGIN=1 이 켜져 있습니다. 배포 전 0 으로 바꾸세요.' : '개발용 우회 로그인이 꺼져 있습니다.'],
   ];
 
   box.innerHTML = rows
-    .map(([label, ok, hint]) => `
+    .map(([label, ok, hint, menu]) => `
       <li class="${ok ? 'pass' : 'fail'}">
         <span class="mark" aria-hidden="true">${ok ? '✔' : '✕'}</span>
         <span><strong>${esc(label)}</strong><br /><span class="muted small">${esc(hint)}</span></span>
+        ${!ok && menu ? `<a class="btn small" href="#${menu}" aria-label="${esc(label)} — 메뉴로 이동">해결하기</a>` : ''}
       </li>`)
     .join('');
   const failed = rows.filter(([, ok]) => !ok).length;
+  const navFailed = document.getElementById('navFailed');
+  navFailed.hidden = !failed;
+  navFailed.innerHTML = `${failed}<span class="sr-only">개 항목 미통과</span>`;
+
+  const onOff = (v) => (v && v.enabled ? '켜짐' : '꺼짐');
+  document.getElementById('dashStats').innerHTML = [
+    ['apps', '노출 중인 앱', `${visible.length}개`],
+    ['apps', '비노출 앱', `${hiddenCount}개`],
+    ['banner', '상단 배너', onOff(siteData.banner)],
+    ['support', '후원 안내', onOff(siteData.support)],
+  ].map(([menu, label, value]) => `<a class="card dash-stat" href="#${menu}"><span>${label}</span><strong>${value}</strong></a>`).join('');
   const status = document.getElementById('checklistStatus');
   if (status) {
     status.textContent = failed
@@ -1514,6 +1798,9 @@ function renderChecklist() {
   }
 }
 
+showView({ focus: false });
+markSaved('add');
+markSaved('password');
 loadUser().catch(() => {});
 loadLogo();
 loadCategories()

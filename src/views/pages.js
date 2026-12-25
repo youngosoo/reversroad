@@ -803,7 +803,7 @@ function contactPage({ site }) {
         <h2>이메일</h2>
         ${mail
           ? `<p class="mail"><a href="mailto:${attr(mail)}">${esc(mail)}</a></p>`
-          : '<p class="notice err">운영자 이메일이 아직 설정되지 않았습니다. 관리자 화면의 “사이트 설정”에서 입력해 주세요.</p>'}
+          : '<p class="notice err">운영자 이메일이 아직 설정되지 않았습니다. 관리자 화면의 “기본 정보”에서 입력해 주세요.</p>'}
         <p class="muted small">스팸 필터를 피하기 위해 제목에 문의 종류를 적어 주시면 확인이 빠릅니다. 예: <span class="mono">[앱 오류] 계산기 결과가 이상합니다</span></p>
       </div>
       <div class="card contact-card">

@@ -75,7 +75,7 @@ async function replaceFiles(env, id, file) {
   return { app, secrets: found, removedBlocks };
 }
 
-async function addApp(env, { slug, name, desc, icon, tags, howto, category, file }) {
+async function addApp(env, { slug, name, desc, icon, tags, howto, category, pricing, paidUrl, file }) {
   const apps = await store.readApps(env);
   const key = String(slug || '').trim().toLowerCase();
   if (key && !isValidSlug(key)) throw new HttpError(400, 'id 는 영소문자·숫자·하이픈만 쓸 수 있습니다 (40자 이하)');
@@ -87,7 +87,7 @@ async function addApp(env, { slug, name, desc, icon, tags, howto, category, file
   const analysis = entry ? safeAnalyze(entry.body, (file && file.name) || 'index.html') : null;
   const guess = (analysis && analysis.guess) || {};
 
-  const meta = normalizeMeta({ name, desc, icon, tags, howto, category }, guess);
+  const meta = normalizeMeta({ name, desc, icon, tags, howto, category, pricing, paidUrl }, guess);
 
   let finalSlug = key;
   if (!finalSlug) {
@@ -131,6 +131,8 @@ async function updateApp(env, id, patch) {
     tags: patch.tags ?? app.tags,
     howto: patch.howto ?? app.howto,
     category: patch.category || app.category,
+    pricing: patch.pricing ?? app.pricing,
+    paidUrl: patch.paidUrl ?? app.paidUrl,
   });
   const hidden = normalizeHidden(patch.hidden, app.hidden);
   const manual = normalizeManual(patch.manual);

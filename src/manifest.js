@@ -5,6 +5,7 @@ const fsp = require('fs/promises');
 const path = require('path');
 const AdmZip = require('adm-zip');
 const secrets = require('./secrets');
+const { planArchive } = require('./zip-layout');
 const { isValidCategory, DEFAULT_SLUG, getCategory } = require('./categories');
 
 const ROOT = path.join(__dirname, '..');
@@ -24,11 +25,17 @@ async function ensureDirs() {
   await fsp.mkdir(STAGING_DIR, { recursive: true });
 }
 
+/** 무료 앱을 먼저, 유료 앱을 뒤에 둡니다. 같은 그룹 안에서는 이름순입니다. */
+function compareApps(a, b) {
+  const rank = (app) => (app.pricing === 'paid' ? 1 : 0);
+  return rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'ko');
+}
+
 async function readApps() {
   try {
     const raw = await fsp.readFile(MANIFEST, 'utf8');
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? [...parsed].sort(compareApps) : [];
   } catch (err) {
     if (err.code === 'ENOENT') return [];
     throw new Error(`apps.json is not readable JSON: ${err.message}`);
@@ -36,7 +43,7 @@ async function readApps() {
 }
 
 async function writeApps(apps) {
-  apps.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  apps.sort(compareApps);
   const tmp = `${MANIFEST}.tmp`;
   await fsp.writeFile(tmp, `${JSON.stringify(apps, null, 2)}\n`, 'utf8');
   await fsp.rename(tmp, MANIFEST);
@@ -52,22 +59,6 @@ function assertInside(baseDir, target) {
   return full;
 }
 
-/**
- * A zip may wrap everything in one top level folder ("todo/index.html").
- * Detect that and rewrite entries to the folder root.
- */
-function topLevelPrefix(entries) {
-  const names = entries
-    .filter((e) => !e.isDirectory)
-    .map((e) => e.entryName.replace(/\\/g, '/'));
-  if (names.length === 0) return '';
-  if (names.some((n) => n === 'index.html')) return '';
-  const first = names[0].split('/')[0];
-  if (!first || first === names[0]) return '';
-  if (!names.every((n) => n.startsWith(`${first}/`))) return '';
-  return `${first}/`;
-}
-
 async function extractZip(buffer, destDir) {
   let zip;
   try {
@@ -79,26 +70,29 @@ async function extractZip(buffer, destDir) {
   if (entries.length === 0) throw new HttpError(400, 'archive is empty');
   if (entries.length > 2000) throw new HttpError(400, 'archive has too many files');
 
-  const prefix = topLevelPrefix(entries);
-  let total = 0;
-  let hasIndex = false;
+  // 원래 경로 → 압축 항목 (중복 이름은 마지막 항목)
+  const byName = new Map();
+  for (const entry of entries) byName.set(entry.entryName.replace(/\\/g, '/'), entry);
 
-  for (const entry of entries) {
-    const rel = entry.entryName.replace(/\\/g, '/').slice(prefix.length);
-    if (!rel) continue;
-    if (rel.startsWith('/') || rel.includes('\0')) {
-      throw new HttpError(400, 'archive contains an unsafe path');
-    }
-    const target = assertInside(destDir, path.join(destDir, rel));
+  let plan;
+  try {
+    plan = planArchive(entries.map((e) => e.entryName));
+  } catch (err) {
+    if (err.message === 'NO_HTML') throw new HttpError(400, '압축 안에 html 파일이 없습니다');
+    if (err.message === 'EMPTY_ARCHIVE') throw new HttpError(400, 'archive is empty');
+    throw new HttpError(400, '압축 안에서 앱 진입점을 찾지 못했습니다');
+  }
+
+  let total = 0;
+  for (const item of plan) {
+    const entry = byName.get(item.name);
+    if (!entry) continue;
+    const target = assertInside(destDir, path.join(destDir, item.out));
     const data = entry.getData();
     total += data.length;
     if (total > 50 * 1024 * 1024) throw new HttpError(400, 'archive is larger than 50MB');
     await fsp.mkdir(path.dirname(target), { recursive: true });
     await fsp.writeFile(target, data);
-    if (rel === 'index.html') hasIndex = true;
-  }
-  if (!hasIndex) {
-    throw new HttpError(400, 'the app must contain an index.html entry point');
   }
 }
 
@@ -137,7 +131,7 @@ async function moveDir(from, to) {
 }
 
 async function addApp(input) {
-  const { slug, name, desc, icon, tags, howto, file, zip } = input;
+  const { slug, name, desc, icon, tags, howto, pricing, paidUrl, file, zip } = input;
   await ensureDirs();
   const apps = await readApps();
 
@@ -195,7 +189,7 @@ async function addApp(input) {
     }
     const guess = (analysis && analysis.guess) || {};
 
-    const meta = normalizeMeta({ name, desc, icon, tags, howto }, guess);
+    const meta = normalizeMeta({ name, desc, icon, tags, howto, pricing, paidUrl }, guess);
 
     let finalSlug = key;
     if (!finalSlug) {
@@ -251,6 +245,8 @@ async function updateApp(id, patch) {
     tags: patch.tags ?? app.tags,
     howto: patch.howto ?? app.howto,
     category: patch.category || app.category, // 빈 값이면 기존 분야 유지
+    pricing: patch.pricing ?? app.pricing,
+    paidUrl: patch.paidUrl ?? app.paidUrl,
   });
   const hidden = normalizeHidden(patch.hidden, app.hidden);
   const manual = normalizeManual(patch.manual);

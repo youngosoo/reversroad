@@ -19,6 +19,18 @@
   "kv_namespaces": [
     { "binding": "MYHOME", "id": "5a34f8926b674e57b7b94791b6fd6a40" }
   ],
+  // 대시보드 방문 통계 (D1). 무료 10만 행 쓰기/일 — 요청마다 1행만 씁니다.
+  "d1_databases": [
+    {
+      "binding": "STATS",
+      "database_name": "reversroad-stats",
+      "database_id": "cd8e9742-dce8-4248-9900-f2ca3d64a80d"
+    }
+  ],
+  // 통계 보관 기간(180일)을 넘긴 행을 하루 한 번 정리합니다 (18:17 UTC = 03:17 KST)
+  "triggers": {
+    "crons": ["17 18 * * *"]
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -54,13 +54,19 @@ async function readJson(env, key, fallback) {
 
 /* ------------------------------------------------ 앱 목록 */
 
+/** 무료 앱을 먼저, 유료 앱을 뒤에 둡니다. 같은 그룹 안에서는 이름순입니다. */
+function compareApps(a, b) {
+  const rank = (app) => (app.pricing === 'paid' ? 1 : 0);
+  return rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'ko');
+}
+
 async function readApps(env) {
   const apps = await readJson(env, KEY.apps, []);
-  return Array.isArray(apps) ? apps : [];
+  return Array.isArray(apps) ? [...apps].sort(compareApps) : [];
 }
 
 async function writeApps(env, apps) {
-  const sorted = [...apps].sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+  const sorted = [...apps].sort(compareApps);
   await kv(env).put(KEY.apps, JSON.stringify(sorted));
   return sorted;
 }

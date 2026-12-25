@@ -23,6 +23,7 @@ const imageLib = require('./src/image');
 const { logoUrl, bannerUrl } = require('./src/assets');
 const passwordStore = require('./src/password');
 const seo = require('./src/seo');
+const localStats = require('./src/local-stats');
 const pages = require('./src/views/pages');
 const { GUIDES, findGuide } = require('./src/content/guides');
 
@@ -74,6 +75,12 @@ app.use(
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 50 * 1024 * 1024, files: 1 },
+});
+
+// 방문 통계 (로컬 미리보기용) — 응답이 끝난 뒤 data/views.jsonl 에 한 줄 기록
+app.use((req, res, next) => {
+  res.on('finish', () => localStats.record(req, res));
+  next();
 });
 
 // ---------------- API ----------------
@@ -181,6 +188,8 @@ app.post('/api/apps', auth.requireAuth, upload.single('file'), async (req, res, 
       tags: req.body.tags,
       howto: req.body.howto,
       category: req.body.category,
+      pricing: req.body.pricing,
+      paidUrl: req.body.paidUrl,
       file: req.file,
       zip: req.body.zip === 'true',
     });
@@ -231,6 +240,19 @@ app.get('/api/apps/:id/download', auth.requireAuth, async (req, res, next) => {
     res.setHeader('content-type', 'application/zip');
     res.setHeader('content-disposition', `attachment; filename="${found.id}.zip"`);
     res.send(buffer);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------- 방문 통계 (관리자 대시보드) ----------------
+
+app.get('/api/stats', auth.requireAuth, async (req, res, next) => {
+  try {
+    const days = Number(req.query.days || 30);
+    const apps = (await manifest.readApps()).filter((a) => !a.trashed);
+    const site = siteStore.publicSite(await siteStore.readSite(), `${req.protocol}://${req.get('host')}`);
+    res.json(await localStats.readStats({ days, apps, site }));
   } catch (err) {
     next(err);
   }

@@ -64,7 +64,7 @@ npm start                 # http://localhost:3000  /  관리자: /admin.html
 
 ### 2-1. 비밀번호 로그인 (기본)
 
-- 관리자 화면(/admin.html) → **관리자 비밀번호**에서 설정·변경합니다. 변경할 때는 현재 비밀번호를 한 번 더 확인합니다.
+- 관리자 화면(/admin.html) → **운영 → 비밀번호**에서 설정·변경합니다. 변경할 때는 현재 비밀번호를 한 번 더 확인합니다.
 - 평문은 어디에도 저장되지 않습니다. **scrypt 해시(+랜덤 salt)** 만 `data/admin.json` 에 남고, 이 파일은 `.gitignore` 로 제외되어 저장소에 올라가지 않습니다.
 - 서버에서 직접 재설정하거나 최초 배포 때 설정하려면:
 
@@ -106,7 +106,7 @@ ALLOW_DEV_LOGIN=0
 
 | 방식 | 결과 |
 | --- | --- |
-| zip 업로드 | 압축 안에 `index.html` 이 있으면 그대로 해제. 폴더째 압축한 zip(`todo/index.html`)도 인식 |
+| zip 업로드 | 압축을 풀어 진입 HTML 을 찾습니다. `todo/index.html` 처럼 폴더째 압축해도 되고, `app/public/index.html` 처럼 하위 폴더에 있으면 그 폴더만 앱 루트로 올립니다(서버·개발 파일은 공개하지 않음). `__MACOSX`·`._*`·`.DS_Store`·`node_modules`·숨김 파일은 버립니다 |
 | 단일 `.html` 업로드 | 그 파일이 `index.html` 로 저장 |
 | 파일 없이 이름만 | 빈 앱 뼈대 생성 (나중에 파일 교체) |
 
@@ -241,6 +241,7 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 | GET | `/api/apps/:id` | 공개 | 앱 하나 |
 | GET | `/api/categories` | 공개 | 분야 목록 + 분야별 앱 수 |
 | GET | `/api/site` | 공개 | 사이트 설정(공개분) |
+| GET | `/api/stats` | 관리자 | 대시보드 통계 (`?days=7` `30` `90`) — 일별 방문·순방문자, 앱 사용, 상태·유입·시간대, 확인 항목 |
 | PUT | `/api/site` | 관리자 | 사이트 설정 저장 (이름·운영자·이메일·도메인·AdSense ID 등) |
 | POST | `/api/analyze` | 관리자 | 파일만 분석해 메타데이터 초안 반환 (저장 안 함) |
 | POST | `/api/apps` | 관리자 | 추가 (`multipart/form-data`: id, name, desc, icon, tags, howto, file) |
@@ -256,6 +257,23 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 | POST | `/auth/logout` | 공개 | 로그아웃 |
 
 `POST /api/apps` 는 넘어오지 않은 항목(설명·태그·사용방법·이름·아이콘)을 서버에서 자동 분석해 채웁니다. 즉 파일만 올려도 최소한의 정보가 등록됩니다.
+
+## 7-1. 관리자 대시보드 (방문 통계)
+
+관리자 화면 **대시보드**의 “방문 통계”가 탭(개요 · 방문자 · 웹앱 · 접속 환경 · 점검)로 나뉘어 방문자 추이, 접속 환경(PC·모바일·태블릿 비율), **웹앱별 사용량**(실행·방문자·비중·최근 사용), 접속 OS·브라우저, 유입 경로, 국가, 7일 시간대 히트맵, 인기 페이지, 관리자 확인 항목을 보여 줍니다. 조회 기간은 최근 7/30/90일입니다.
+
+- **수집**: Worker 가 공개 HTML 응답(404 포함)마다 **Cloudflare D1** 에 1행을 `ctx.waitUntil` 로 기록합니다. `/api`, `/auth`, `/assets`, 관리자·로그인 화면, 정적 파일, 봇은 세지 않습니다. 응답 지연은 없습니다.
+- **접속 환경**: User-Agent 를 서버에서 분류해 `device`(mobile/tablet/desktop), `os`(iOS/Android/Windows/macOS/Linux/ChromeOS), `browser`(Chrome/Safari/Edge/Firefox/Samsung/Opera) 를 함께 저장합니다. 국가는 Cloudflare `request.cf.country` 를 씁니다.
+- **개인정보**: IP 원문은 저장하지 않고 `날짜+IP+UA+고정 솔트`의 SHA-256 앞 16자(`visitor`)만 저장합니다. 하루 단위 순방문자 수를 세는 용도입니다.
+- **저장소**: D1 `reversroad-stats` (바인딩 `STATS`, id `cd8e9742-dce8-4248-9900-f2ca3d64a80d`). 무료 플랜 기준 **행 쓰기 10만/일 · 읽기 500만/일**로, KV 쓰기 한도(1,000/일)와 별개입니다. 180일이 지난 행은 매일 03:17(KST) 크론이 지웁니다.
+- **스키마**: `worker/stats-schema.sql`. 새 환경에서는 아래처럼 적용합니다.
+
+```bash
+npx wrangler d1 create reversroad-stats
+npx wrangler d1 execute reversroad-stats --remote --file=worker/stats-schema.sql
+```
+
+- **로컬 미리보기**: `node server.js` 로 열면 같은 모양의 통계를 `data/views.jsonl` 에 쌓습니다(저장소에는 커밋하지 않음). 배포 통계와는 별개입니다.
 
 ## 8. 공개 페이지 (서버 렌더링)
 
@@ -275,7 +293,7 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 | `/robots.txt`, `/sitemap.xml` | 검색엔진용 파일 (sitemap 은 도메인 기준 절대 URL) |
 | `/ads.txt` | AdSense 게시자 ID 를 넣으면 자동으로 생성 |
 
-글과 정책 문구는 `src/content/`, 화면 코드는 `src/views/` 에 있습니다. 사이트 이름·운영자·이메일·도메인·AdSense ID 는 파일을 고치지 말고 **관리자 화면 → 사이트 설정**에서 바꾸세요 (`data/site.json` 에 저장됩니다).
+글과 정책 문구는 `src/content/`, 화면 코드는 `src/views/` 에 있습니다. 사이트 이름·운영자·이메일·도메인·AdSense ID 는 파일을 고치지 말고 **관리자 화면 → 기본 정보**(AdSense ID 는 **광고·통계**)에서 바꾸세요 (`data/site.json` 에 저장됩니다).
 
 ### 라이트 / 다크 모드
 
@@ -324,7 +342,7 @@ node tools/seo-audit.js --base dist          # 정적 빌드 결과 점검
 
 사용자가 직접 해야 하는 일(콘솔에서만 가능):
 1. [Search Console](https://search.google.com/search-console) 에 `reversroad.com` 도메인 속성 등록 → `https://www.reversroad.com/sitemap.xml` 제출 → 주요 페이지 URL 검사 후 색인 요청
-2. 관리자 → 사이트 설정 → Google 애널리틱스(G-XXXX) 입력 (선택)
+2. 관리자 → 광고·통계 → GA4 측정 ID(G-XXXX) 입력 (선택)
 
 ## 9. 배포 (Cloudflare Workers)
 
@@ -372,7 +390,7 @@ node tools/pull-kv.js     # 배포 사이트에서 바꾼 내용을 이 PC 로 �
 
 ## 10. 구글 애드센스 준비
 
-심사에 필요한 요소는 코드에 미리 넣어 두었습니다. 관리자 화면 맨 위의 **“AdSense 준비 점검”** 카드가 남은 항목을 자동으로 알려 줍니다.
+심사에 필요한 요소는 코드에 미리 넣어 두었습니다. 관리자 화면 **대시보드**의 **“AdSense 준비 점검”** 카드가 남은 항목을 자동으로 알려 줍니다.
 
 ### 이미 준비된 것
 
@@ -391,12 +409,12 @@ node tools/pull-kv.js     # 배포 사이트에서 바꾼 내용을 이 PC 로 �
 | 방법 | 설정 |
 | --- | --- |
 | 자동 광고(Auto ads) | AdSense 콘솔에서 “자동 광고”를 켜면 됩니다. 게시자 ID만 넣어 두면 코드는 이미 모든 페이지에 있습니다. |
-| 수동 광고 단위 | AdSense에서 광고 단위를 만들어 나온 **슬롯 ID**를 사이트 설정의 “본문 광고 슬롯 ID”에 넣으면 홈·목록·상세·가이드의 지정 위치에 표시됩니다. |
+| 수동 광고 단위 | AdSense에서 광고 단위를 만들어 나온 **슬롯 ID**를 관리자 → 광고·통계의 “본문 광고 슬롯 ID”에 넣으면 홈·목록·상세·가이드의 지정 위치에 표시됩니다. |
 
 ### 직접 해야 하는 것 (순서대로)
 
 1. **도메인 연결 + HTTPS** — AdSense 심사는 `localhost` 에서 진행되지 않습니다. 도메인을 사이트에 연결하고 HTTPS 를 켜세요.
-2. **관리자 → 사이트 설정**에 값 입력: 사이트 이름(실제 이름), 운영자 이름, **문의 이메일**(실제 수신 가능한 주소), 도메인(`https://…`), 그리고 AdSense 게시자 ID(`ca-pub-…`).
+2. **관리자 → 기본 정보**와 **광고·통계**에 값 입력: 사이트 이름(실제 이름), 운영자 이름, **문의 이메일**(실제 수신 가능한 주소), 도메인(`https://…`), 그리고 AdSense 게시자 ID(`ca-pub-…`).
 3. **앱 5개 이상 + 모든 앱에 설명·사용법** — 점검 카드에서 통과를 확인하세요.
 4. **AdSense 가입 → 사이트 추가** — “사이트” 메뉴에서 도메인을 등록하면 게시자 ID가 나옵니다. 그 값을 2번에 넣으면 코드 삽입과 `ads.txt` 생성이 자동으로 됩니다.
 5. **Google Search Console 등록 → `/sitemap.xml` 제출** — 색인되면 심사에 유리합니다.
@@ -412,7 +430,7 @@ node tools/pull-kv.js     # 배포 사이트에서 바꾼 내용을 이 PC 로 �
 | 크롤러가 콘텐츠를 못 읽음 | 이 사이트는 서버 렌더링이라 해당 없음. `도메인/sitemap.xml` 이 열리는지 확인하세요. |
 | 사이트 미완성 | 빈 페이지·깨진 링크·준비 중 문구를 남기지 마세요. 404 페이지에는 광고가 없습니다. |
 | 정책 페이지 누락 | `/privacy`, `/terms`, `/contact` 가 살아 있는지 확인하세요. |
-| 광고 코드 미설치 | 사이트 설정에 게시자 ID를 넣으면 모든 페이지에 자동 삽입됩니다. |
+| 광고 코드 미설치 | 관리자 → 광고·통계에 게시자 ID를 넣으면 모든 페이지에 자동 삽입됩니다. |
 
 **주의**: 통과를 보장할 수는 없습니다(최종 판단은 Google 몫입니다). 심사 중에는 자기 광고를 클릭하지 말고, 승인 후에도 콘텐츠 없는 페이지에 광고를 넣지 마세요.
 

@@ -632,7 +632,41 @@ header.top .theme-toggle { margin-left: 0; }
   color: var(--accent); background: var(--accent-soft); border-radius: 8px; padding: 3px 9px; text-decoration: none;
 }
 .app-card .cat-badge:hover { text-decoration: none; filter: brightness(0.97); }
+.app-card .price-badge { margin: 0 0 8px 6px; }
+.price-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; line-height: 1.5; vertical-align: middle;
+}
+.price-badge.free { color: var(--ok); background: var(--ok-soft); }
+.price-badge.paid { color: #a45a12; background: #fff3e6; }
+.app-detail .price-badge { margin: 0; }
+:root[data-theme="dark"] .price-badge.paid { color: #ffd08a; background: rgba(245, 166, 35, 0.18); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .price-badge.paid { color: #ffd08a; background: rgba(245, 166, 35, 0.18); }
+}
 .app-card .actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 유료 앱 카드: 진노랑 배경으로 강조 */
+.app-card.is-paid {
+  background: #f5c000;
+  border-color: #d9a400;
+  color: #241c00;
+}
+.app-card.is-paid:hover { border-color: #b38600; }
+.app-card.is-paid h3 a { color: #241c00; }
+.app-card.is-paid h3 a:hover { color: #5a4300; }
+.app-card.is-paid .desc { color: #4a3a00; }
+.app-card.is-paid .cat-badge { color: #3d2f00; background: rgba(255, 255, 255, 0.5); }
+.app-card.is-paid .tag { color: #3d2f00; background: rgba(255, 255, 255, 0.45); }
+.app-card.is-paid .price-badge.paid { color: #ffe066; background: #2b2200; }
+.app-card.is-paid .btn {
+  background: rgba(255, 255, 255, 0.55);
+  border-color: rgba(36, 28, 0, 0.25);
+  color: #241c00;
+}
+.app-card.is-paid .btn:hover { border-color: #241c00; color: #241c00; }
+.app-card.is-paid .btn.primary { background: #241c00; border-color: #241c00; color: #ffd84d; }
+.app-card.is-paid .btn.primary:hover { background: #3d3000; border-color: #3d3000; color: #ffe680; }
 
 .ad-slot {
   margin: 2rem 0; padding: 12px;

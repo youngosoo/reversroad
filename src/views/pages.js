@@ -10,7 +10,7 @@ const { privacyPolicy, termsOfService, disclaimer } = require('../content/legal'
 const FAQ = [
   {
     q: '앱을 쓰는 데 비용이 드나요?',
-    a: '아니요. 모든 앱은 무료이고 회원가입도 없습니다. 사이트 운영 비용은 페이지에 게재되는 광고로 충당합니다.',
+    a: '앱마다 무료·유료가 표시됩니다. 무료 앱은 비용 없이 쓸 수 있고, 유료 앱은 앱 안내에 적힌 조건을 따릅니다. 회원가입은 없습니다. 사이트 운영 비용은 페이지에 게재되는 광고로 충당합니다.',
   },
   {
     q: '설치해야 하나요?',
@@ -131,6 +131,8 @@ const FILTER_SCRIPT = `<script>
     var key = { name: 'data-name', created: 'data-created', updated: 'data-updated' }[mode] || 'data-name';
     var desc = mode !== 'name';
     var sorted = cards.slice().sort(function (a, b) {
+      var paidOrder = (a.classList.contains('is-paid') ? 1 : 0) - (b.classList.contains('is-paid') ? 1 : 0);
+      if (paidOrder) return paidOrder;
       var av = a.getAttribute(key) || '';
       var bv = b.getAttribute(key) || '';
       if (mode === 'name') return av.localeCompare(bv, 'ko');
@@ -265,7 +267,6 @@ function supportSection(site) {
             </li>`).join('')}
         </ul>
         </div>
-        ${supportLedger(support)}
       </div>
     </section>`;
 }
@@ -309,6 +310,8 @@ const SUPPORT_SCRIPT = `<script>
  */
 function heroVisual(apps, guides) {
   const cats = categoryCounts(apps).sort((a, b) => b.count - a.count);
+  const paidCount = apps.filter((a) => a.pricing === 'paid').length;
+  const freeCount = apps.length - paidCount;
   const color = (i) => `var(--cat-${(i % 8) + 1})`;
   const segments = cats.map((c, i) => `<i style="flex:${c.count};--c:${color(i)}"></i>`).join('');
   const legend = cats.map((c, i) => `<li><a href="/category/${attr(c.slug)}"><i class="swatch" style="--c:${color(i)}"></i><span aria-hidden="true">${esc(c.icon)}</span> ${esc(c.label)} <b>${c.count}</b></a></li>`).join('');
@@ -320,14 +323,14 @@ function heroVisual(apps, guides) {
         <li><strong>${apps.length}</strong><span>등록된 웹앱</span></li>
         <li><strong>${guides.length}</strong><span>사용 안내 글</span></li>
         <li><strong>${cats.length}</strong><span>분야</span></li>
-        <li><strong>0원</strong><span>이용 요금</span></li>
+        <li><strong>${freeCount} / ${paidCount}</strong><span>무료 / 유료 앱</span></li>
       </ul>
       <div class="viz-block">
         <p class="viz-label"><span>분야별 분포</span><span class="muted">앱 ${apps.length}개</span></p>
         <div class="viz-bar" role="img" aria-label="분야별 앱 수: ${attr(spoken)}">${segments}</div>
         <ul class="viz-legend">${legend}</ul>
       </div>
-      <p class="viz-note"><span aria-hidden="true">🔒</span><span>입력한 내용은 서버로 전송되지 않고 내 브라우저에만 저장됩니다. 설치 없이 바로 실행하고, 이용 요금도 없습니다.</span></p>
+      <p class="viz-note"><span aria-hidden="true">🔒</span><span>입력한 내용은 서버로 전송되지 않고 내 브라우저에만 저장됩니다. 설치 없이 바로 실행합니다.</span></p>
     </aside>`;
 }
 
@@ -554,6 +557,10 @@ function relatedApps(app, apps, limit = 3) {
 
 function appDetailPage({ site, app, apps }) {
   const openHref = `/${app.path || `apps/${app.id}/`}`;
+  const paid = app.pricing === 'paid';
+  const paidUrl = paid && app.paidUrl ? String(app.paidUrl).trim() : '';
+  const actionHref = paidUrl || openHref;
+  const actionLabel = paidUrl ? '이용하기' : '앱 열기';
   const crumbs = breadcrumbs([
     { label: '홈', href: '/', url: site.domain ? `${site.domain}/` : undefined },
     { label: '앱 목록', href: '/apps', url: site.domain ? `${site.domain}/apps` : undefined },
@@ -567,6 +574,7 @@ function appDetailPage({ site, app, apps }) {
   const relatedGuides = GUIDES.filter((g) => (g.related || []).includes(app.id));
   const meta = [
     ['실행 주소', openHref],
+    ['이용', app.pricing === 'paid' ? '유료' : '무료'],
     ['등록일', formatDate(app.createdAt)],
     ['최근 수정', formatDate(app.updatedAt)],
     ['분류', app.category && getCategory(app.category) ? `${getCategory(app.category).icon} ${getCategory(app.category).label}` : '기타 도구'],
@@ -574,6 +582,7 @@ function appDetailPage({ site, app, apps }) {
     ['사용설명서', manualMd ? `있음 (${manualMd.length.toLocaleString()}자)` : '없음'],
     ['실행 환경', '웹 브라우저 (모바일·데스크톱)'],
   ];
+  if (paidUrl) meta.push(['이용 링크', paidUrl]);
 
   const body = `
   <div class="shell">
@@ -583,15 +592,19 @@ function appDetailPage({ site, app, apps }) {
         <span class="icon big" aria-hidden="true">${esc(app.icon || '📦')}</span>
         <div>
           <h1>${esc(app.name)}</h1>
-          ${app.tags?.length ? `<div class="tags">${app.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
+          <div class="tags">
+            <span class="price-badge ${app.pricing === 'paid' ? 'paid' : 'free'}">${app.pricing === 'paid' ? '유료' : '무료'}</span>
+            ${(app.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
+          </div>
         </div>
       </header>
       ${app.hidden ? '<p class="notice info" style="display:block">이 앱은 <b>비노출</b> 상태입니다. 목록·분야·sitemap에 나타나지 않으며, 주소를 아는 사람만 열 수 있습니다.</p>' : ''}
       <p class="lead">${esc(app.desc || '설명이 아직 등록되지 않았습니다.')}</p>
+      ${paidUrl ? '<p class="notice info" style="display:block">유료 앱입니다. ‘이용하기’를 누르면 등록된 이용 링크로 이동합니다.</p>' : ''}
       <div class="actions">
-        <a class="btn primary" href="${attr(openHref)}" target="_blank" rel="noopener">앱 열기</a>
+        <a class="btn primary" href="${attr(actionHref)}" target="_blank" rel="noopener${paidUrl ? ' nofollow' : ''}">${actionLabel}</a>
         <a class="btn" href="/apps">다른 앱 보기</a>
-        <button class="btn" type="button" id="copyLink" data-href="${attr(openHref)}">주소 복사</button>
+        <button class="btn" type="button" id="copyLink" data-href="${attr(actionHref)}">주소 복사</button>
       </div>
 
       <div class="detail-columns">
@@ -700,8 +713,7 @@ function appDetailPage({ site, app, apps }) {
         operatingSystem: '웹 브라우저(Chrome, Safari, Edge, Firefox)',
         browserRequirements: 'JavaScript',
         inLanguage: site.locale || 'ko',
-        isAccessibleForFree: true,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'KRW' },
+        isAccessibleForFree: app.pricing !== 'paid',
         ...(app.tags?.length ? { keywords: app.tags.join(', ') } : {}),
         ...(app.createdAt ? { datePublished: app.createdAt.slice(0, 10) } : {}),
         ...(app.updatedAt ? { dateModified: app.updatedAt.slice(0, 10) } : {}),
@@ -803,7 +815,7 @@ function contactPage({ site }) {
         <h2>이메일</h2>
         ${mail
           ? `<p class="mail"><a href="mailto:${attr(mail)}">${esc(mail)}</a></p>`
-          : '<p class="notice err">운영자 이메일이 아직 설정되지 않았습니다. 관리자 화면의 “사이트 설정”에서 입력해 주세요.</p>'}
+          : '<p class="notice err">운영자 이메일이 아직 설정되지 않았습니다. 관리자 화면의 “기본 정보”에서 입력해 주세요.</p>'}
         <p class="muted small">스팸 필터를 피하기 위해 제목에 문의 종류를 적어 주시면 확인이 빠릅니다. 예: <span class="mono">[앱 오류] 계산기 결과가 이상합니다</span></p>
       </div>
       <div class="card contact-card">

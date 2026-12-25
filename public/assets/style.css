@@ -327,6 +327,12 @@ label { font-size: 0.875rem; font-weight: 600; color: var(--text-soft); }
   max-height: 132px;
   border-radius: var(--radius-sm);
 }
+/* 크기를 아는 배너는 이미지가 뜨기 전에 자리를 잡아 화면이 밀리지 않게 합니다 */
+.top-banner.has-image img[style*="--bw"] {
+  --max-h: 132px;
+  width: min(100%, var(--shell), var(--bw) * 1px, var(--max-h) * var(--bw) / var(--bh));
+  aspect-ratio: var(--bw) / var(--bh);
+}
 
 @media (max-width: 640px) {
   .top-banner { gap: 10px; min-height: 54px; padding: 7px 12px; }
@@ -335,6 +341,7 @@ label { font-size: 0.875rem; font-weight: 600; color: var(--text-soft); }
   .top-banner .banner-cta { padding: 5px 11px; font-size: 0.8125rem; }
   .top-banner.has-image { padding: 5px 8px; }
   .top-banner.has-image img { max-height: 84px; }
+  .top-banner.has-image img[style*="--bw"] { --max-h: 84px; }
 }
 
 .site-header {

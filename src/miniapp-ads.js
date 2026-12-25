@@ -145,7 +145,7 @@ function injectAppBanner(html, { site } = {}) {
   const escAttr = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const target = parts.target ? ' target="_blank" rel="noopener"' : '';
   const inner = parts.image
-    ? `<img src="${escAttr(parts.image)}" alt="${escAttr(parts.alt)}" />`
+    ? `<img src="${escAttr(parts.image)}" alt="${escAttr(parts.alt)}"${parts.sizeAttrs} />`
     : [
       '<span class="rb-text">',
       parts.title ? `<b>${escAttr(parts.title)}</b>` : '',
@@ -159,6 +159,7 @@ function injectAppBanner(html, { site } = {}) {
 #rr-promo-banner{position:sticky;top:0;z-index:2147483000;width:100%;}
 #rr-promo-banner a{display:flex;align-items:center;justify-content:center;gap:14px;min-height:60px;padding:7px 14px;background:radial-gradient(ellipse 75% 130% at 50% 50%,#136450 0%,#0e4a3c 72%);color:#fff;text-decoration:none;font-family:inherit;}
 #rr-promo-banner img{display:block;margin:0 auto;width:auto;height:auto;object-fit:contain;max-width:min(100%,1120px);max-height:132px;}
+#rr-promo-banner img[style*="--bw"]{width:min(100%,1120px,var(--bw)*1px,132px*var(--bw)/var(--bh));aspect-ratio:var(--bw)/var(--bh);}
 #rr-promo-banner .rb-text{display:flex;flex-direction:column;gap:2px;line-height:1.25;}
 #rr-promo-banner .rb-text b{font-size:1.05rem;font-weight:800;letter-spacing:-0.01em;}
 #rr-promo-banner .rb-text i{font-style:normal;font-size:0.82rem;opacity:0.85;}
@@ -166,6 +167,7 @@ function injectAppBanner(html, { site } = {}) {
 @media (max-width:640px){
   #rr-promo-banner a{gap:10px;min-height:52px;padding:7px 12px;}
   #rr-promo-banner img{max-height:84px;}
+  #rr-promo-banner img[style*="--bw"]{width:min(100%,var(--bw)*1px,84px*var(--bw)/var(--bh));}
   #rr-promo-banner .rb-text i{display:none;}
 }
 </style>

@@ -177,7 +177,7 @@ function topBanner(site) {
   if (!parts) return '';
   const target = parts.target ? ' target="_blank" rel="noopener"' : '';
   const inner = parts.image
-    ? `<img src="${attr(parts.image)}" alt="${attr(parts.alt)}" />`
+    ? `<img src="${attr(parts.image)}" alt="${attr(parts.alt)}"${parts.sizeAttrs} />`
     : `<span class="banner-text">${parts.title ? `<b>${esc(parts.title)}</b>` : ''}${parts.subtitle ? `<i>${esc(parts.subtitle)}</i>` : ''}</span>${parts.button ? `<span class="banner-cta">${esc(parts.button)}</span>` : ''}`;
   return `
 <a class="top-banner${parts.image ? ' has-image' : ''}" href="${attr(parts.url)}"${target} aria-label="${attr(`${parts.title || parts.alt}${parts.button ? ` — ${parts.button}` : ''}`)}">${inner}</a>`;

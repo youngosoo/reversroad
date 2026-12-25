@@ -14,7 +14,13 @@ function bannerParts(site) {
   if (!banner.enabled) return null;
   const hasImage = Boolean(banner.version);
   if (!hasImage && !banner.title && !banner.subtitle && !banner.button) return null;
+  const width = Math.round(Number(banner.meta?.width)) || 0;
+  const height = Math.round(Number(banner.meta?.height)) || 0;
   return {
+    // 이미지가 뜨기 전에 자리를 잡아 두는 속성 (크기를 모르면 빈 값)
+    sizeAttrs: hasImage && width > 0 && height > 0
+      ? ` width="${width}" height="${height}" style="--bw:${width};--bh:${height}"`
+      : '',
     image: hasImage ? bannerUrl(site) : '',
     url: banner.url || 'http://www.jademol.com',
     target: banner.newTab === false ? '' : '_blank',

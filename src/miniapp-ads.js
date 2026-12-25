@@ -13,6 +13,7 @@ const { bannerParts } = require('./banner');
  */
 
 const PUB_RE = /^ca-pub-\d{10,}$/;
+const GA4_RE = /^G-[A-Z0-9]{4,20}$/;
 
 function headTag(client) {
   return `
@@ -106,6 +107,28 @@ function injectAppMeta(html, { app, site } = {}) {
 }
 
 /**
+ * 실행 화면(/apps/<id>/…)에 GA4 추적 코드를 넣습니다.
+ *
+ * 앱이 주소(?값, #값)나 제목에 입력 내용을 담더라도 통계로 새어 나가지 않도록,
+ * 주소는 경로와 캠페인 값(utm_*, gclid)만, 제목은 등록된 앱 이름만 보냅니다.
+ */
+function injectAppAnalytics(html, { app, site } = {}) {
+  const id = String(site?.analytics?.ga4 || '').trim().toUpperCase();
+  if (typeof html !== 'string' || !html || !GA4_RE.test(id)) return html;
+  if (html.includes(id)) return html; // 앱에 이미 같은 ID 가 있으면 중복 집계하지 않음
+
+  const title = JSON.stringify(String(app?.name || '웹앱')).replace(/</g, '\\u003c');
+  const tag = `<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script>
+<script>(function(){var u=new URL(location.href);u.hash='';Array.from(u.searchParams.keys()).forEach(function(k){if(!/^(utm_|gclid$)/.test(k))u.searchParams.delete(k);});
+window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}
+gtag('js',new Date());gtag('config','${id}',{page_location:u.href,page_title:${title}});})();</script>`;
+
+  if (/<\/head>/i.test(html)) return html.replace(/<\/head>/i, () => `${tag}\n</head>`);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => `${m}\n<head>${tag}</head>`);
+  return `${tag}\n${html}`;
+}
+
+/**
  * 앱 화면 상단에 고정 배너를 넣습니다.
  *
  * 앱은 자기 CSS 를 쓰므로 #rr-promo-banner 안에서만 적용되는 스타일을 함께 넣고,
@@ -122,7 +145,7 @@ function injectAppBanner(html, { site } = {}) {
   const escAttr = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const target = parts.target ? ' target="_blank" rel="noopener"' : '';
   const inner = parts.image
-    ? `<img src="${escAttr(parts.image)}" alt="${escAttr(parts.alt)}" />`
+    ? `<img src="${escAttr(parts.image)}" alt="${escAttr(parts.alt)}"${parts.sizeAttrs} />`
     : [
       '<span class="rb-text">',
       parts.title ? `<b>${escAttr(parts.title)}</b>` : '',
@@ -136,6 +159,7 @@ function injectAppBanner(html, { site } = {}) {
 #rr-promo-banner{position:sticky;top:0;z-index:2147483000;width:100%;}
 #rr-promo-banner a{display:flex;align-items:center;justify-content:center;gap:14px;min-height:60px;padding:7px 14px;background:radial-gradient(ellipse 75% 130% at 50% 50%,#136450 0%,#0e4a3c 72%);color:#fff;text-decoration:none;font-family:inherit;}
 #rr-promo-banner img{display:block;margin:0 auto;width:auto;height:auto;object-fit:contain;max-width:min(100%,1120px);max-height:132px;}
+#rr-promo-banner img[style*="--bw"]{width:min(100%,1120px,var(--bw)*1px,132px*var(--bw)/var(--bh));aspect-ratio:var(--bw)/var(--bh);}
 #rr-promo-banner .rb-text{display:flex;flex-direction:column;gap:2px;line-height:1.25;}
 #rr-promo-banner .rb-text b{font-size:1.05rem;font-weight:800;letter-spacing:-0.01em;}
 #rr-promo-banner .rb-text i{font-style:normal;font-size:0.82rem;opacity:0.85;}
@@ -143,6 +167,7 @@ function injectAppBanner(html, { site } = {}) {
 @media (max-width:640px){
   #rr-promo-banner a{gap:10px;min-height:52px;padding:7px 12px;}
   #rr-promo-banner img{max-height:84px;}
+  #rr-promo-banner img[style*="--bw"]{width:min(100%,var(--bw)*1px,84px*var(--bw)/var(--bh));}
   #rr-promo-banner .rb-text i{display:none;}
 }
 </style>
@@ -155,4 +180,4 @@ ${block}`);
   return block + html;
 }
 
-module.exports = { injectAppAds, injectAppMeta, injectAppBanner, headTag, adBlock, PUB_RE };
+module.exports = { injectAppAds, injectAppMeta, injectAppAnalytics, injectAppBanner, headTag, adBlock, PUB_RE };

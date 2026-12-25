@@ -14,7 +14,7 @@ const store = require('./store');
 const auth = require('./auth');
 const stats = require('./stats');
 const build = require('../src/build');
-const { injectAppAds, injectAppMeta, injectAppBanner } = require('../src/miniapp-ads');
+const { injectAppAds, injectAppMeta, injectAppAnalytics, injectAppBanner } = require('../src/miniapp-ads');
 const { redactSecrets } = require('../src/secrets');
 
 const CANONICAL_HOST = 'www.reversroad.com';
@@ -114,16 +114,17 @@ async function handleRequest(request, env, url) {
               const publicSite = store.publicSite(site, url.host);
               let served = redactSecrets(new TextDecoder().decode(body)).html; // 혹시 남아 있으면 내보내지 않음
               served = injectAppMeta(served, { app, site: publicSite });
+              served = injectAppAnalytics(served, { app, site: publicSite });
               served = injectAppBanner(served, { site: publicSite });
               if (ads.inApps !== false) {
-                const html = injectAppAds(served, {
+                served = injectAppAds(served, {
                   client: ads.client,
                   slot: ads.slotDisplay || ads.slotInline,
                 });
-                return new Response(html, {
-                  headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
-                });
               }
+              return new Response(served, {
+                headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+              });
             }
             if (/^text\/html/i.test(build.contentTypeFor(rel)) || /\.html?$/i.test(rel)) {
               return new Response(redactSecrets(new TextDecoder().decode(body)).html, {
@@ -147,6 +148,7 @@ async function handleRequest(request, env, url) {
           const app = appId ? await store.getApp(env, decodeURIComponent(appId)) : null;
           const publicSite = store.publicSite(site, url.host);
           let text = injectAppMeta(redactSecrets(await asset.text()).html, { app, site: publicSite });
+          text = injectAppAnalytics(text, { app, site: publicSite });
           text = injectAppBanner(text, { site: publicSite });
           if (ads.inApps !== false) {
             const html = injectAppAds(text, {

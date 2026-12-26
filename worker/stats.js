@@ -8,9 +8,10 @@
  * - 기기(모바일/PC/태블릿)·OS·브라우저·유입 경로·국가·앱 사용량을 집계합니다.
  */
 
+const { readDays, RETENTION_DAYS } = require('./stats-days');
+
 const TIMEZONE_OFFSET_MS = 9 * 60 * 60 * 1000; // Asia/Seoul
 const SALT = 'reversroad-stats-v1';
-const RETENTION_DAYS = 180;
 
 const SKIP_PREFIXES = ['/api/', '/auth/', '/assets/', '/admin', '/login'];
 const SKIP_PATHS = new Set([
@@ -170,6 +171,38 @@ async function pruneStats(env) {
   }
 }
 
+/** 하루 한 번(크론) 어제까지의 집계를 저장해 둡니다 — 대시보드를 오래 안 열어도 밀리지 않게 합니다 */
+async function closeStats(env) {
+  if (!env || !env.STATS) return;
+  try {
+    await readDays(env);
+  } catch { /* 실패하면 다음 크론이나 대시보드 조회 때 다시 집계합니다 */ }
+}
+
+/** 관리자 "DB관리"용 원본 값 — 날짜별 행 수는 대시보드와 같은 집계를 씁니다 */
+async function readDbUsage(env) {
+  if (!env || !env.STATS) throw new Error('D1(STATS) 바인딩이 없습니다');
+  const [{ days }, counts] = await Promise.all([
+    readDays(env, { fresh: true }),
+    env.STATS.prepare('SELECT (SELECT COUNT(*) FROM inquiries) AS inquiries, (SELECT COUNT(*) FROM board_attempts) AS attempts').all(),
+  ]);
+  return {
+    bytes: Number(counts.meta && counts.meta.size_after) || 0,
+    daily: Object.entries(days).map(([day, d]) => ({ day, count: d.rows })),
+    ...counts.results[0],
+    retentionDays: RETENTION_DAYS,
+  };
+}
+
+/** D1 오류를 방문자에게 보여도 되는 한국어 안내로 바꿉니다 (D1 오류가 아니면 null) */
+function dbErrorMessage(err) {
+  const message = String((err && err.message) || '');
+  if (/daily row (read|write) limit|exceeded D1/i.test(message)) {
+    return '오늘 이용량이 많아 잠시 쉬고 있습니다. 다음 오전 9시(한국 시간)부터 다시 이용할 수 있습니다.';
+  }
+  return /D1_|D1 DB/.test(message) ? '지금은 내용을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.' : null;
+}
+
 /* ------------------------------------------------ 집계 */
 
 function emptyStats(days, reason) {
@@ -232,125 +265,37 @@ function settingsChecks(site) {
   ];
 }
 
-async function readStats(env, { days = 30, apps = [], site = null } = {}) {
+/** 날짜별 목록 [키…, 횟수, 방문자] 을 키별로 더해 횟수가 많은 순으로 돌려줍니다 */
+function sumBy(windowDays, field, keyAt, countAt, visitorsAt) {
+  const map = new Map();
+  for (const d of windowDays) {
+    for (const row of d[field]) {
+      const item = map.get(row[keyAt]) || { key: row[keyAt], count: 0, visitors: 0 };
+      item.count += row[countAt];
+      if (visitorsAt) item.visitors += row[visitorsAt];
+      map.set(row[keyAt], item);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count);
+}
+
+async function readStats(env, { days = 30, apps = [], site = null, fresh = false } = {}) {
   if (!env || !env.STATS) return emptyStats(days, 'D1(STATS) 바인딩이 없습니다');
   const span = Math.max(1, Math.min(90, Number(days) || 30));
   const fetchDays = Math.max(span, 30);
-  const today = kstDay(Date.now());
   const start = kstDay(Date.now() - (fetchDays - 1) * 86400000);
-  const weekStart = kstDay(Date.now() - 6 * 86400000);
 
   try {
-    const [
-      dailyRes,
-      appPeriodRes,
-      appLastRes,
-      statusRes,
-      refsRes,
-      heatmapRes,
-      deviceRes,
-      osRes,
-      browserRes,
-      countryRes,
-      pathRes,
-      errorsRes,
-      totalsRes,
-    ] = await Promise.all([
-      env.STATS.prepare(
-        `SELECT day,
-                SUM(CASE WHEN ua <> 'bot' THEN 1 ELSE 0 END) AS views,
-                COUNT(DISTINCT CASE WHEN ua <> 'bot' THEN visitor END) AS visitors,
-                SUM(CASE WHEN ua = 'bot' THEN 1 ELSE 0 END) AS bots
-         FROM views WHERE day >= ? GROUP BY day ORDER BY day`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT app_id AS id,
-                SUM(CASE WHEN ua <> 'bot' THEN 1 ELSE 0 END) AS views,
-                COUNT(DISTINCT CASE WHEN ua <> 'bot' THEN visitor END) AS visitors
-         FROM views WHERE day >= ? AND app_id IS NOT NULL
-         GROUP BY app_id ORDER BY views DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        'SELECT app_id AS id, MAX(ts) AS lastTs FROM views WHERE app_id IS NOT NULL GROUP BY app_id'
-      )
-        .all(),
-      env.STATS.prepare(
-        `SELECT status, COUNT(*) AS count FROM views WHERE day >= ?
-         GROUP BY status ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT COALESCE(ref, 'direct') AS host, COUNT(*) AS count
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY host ORDER BY count DESC LIMIT 10`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT day,
-                CAST(strftime('%H', ts / 1000, 'unixepoch', '+9 hours') AS INTEGER) AS h,
-                COUNT(*) AS count
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY day, h ORDER BY day, h`
-      )
-        .bind(weekStart)
-        .all(),
-      env.STATS.prepare(
-        `SELECT device, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY device ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT os, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY os ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT browser, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY browser ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT COALESCE(NULLIF(country, ''), 'XX') AS code, COUNT(*) AS count
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY code ORDER BY count DESC LIMIT 10`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT path, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot' AND status < 400
-         GROUP BY path ORDER BY count DESC LIMIT 10`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT day, COUNT(*) AS count FROM views
-         WHERE day >= ? AND status >= 400 GROUP BY day ORDER BY day`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare('SELECT COUNT(*) AS rows, MIN(day) AS firstDay, MAX(day) AS lastDay FROM views').all(),
-    ]);
+    const { days: byDay, generatedAt } = await readDays(env, { fresh });
+    const allDays = Object.keys(byDay).sort();
+    const windowDays = allDays.filter((day) => day >= start).map((day) => byDay[day]);
 
-    const dailyAll = fillDaily(dailyRes.results || [], start, fetchDays);
+    const dailyAll = fillDaily(allDays.map((day) => ({ day, ...byDay[day] })), start, fetchDays);
     const daily = dailyAll.slice(-span);
 
-    const periodMap = new Map(
-      (appPeriodRes.results || []).map((r) => [r.id, { views: Number(r.views) || 0, visitors: Number(r.visitors) || 0 }])
-    );
-    const lastMap = new Map((appLastRes.results || []).map((r) => [r.id, Number(r.lastTs) || null]));
+    const periodMap = new Map(sumBy(windowDays, 'apps', 0, 1, 2).map((a) => [a.key, { views: a.count, visitors: a.visitors }]));
+    const lastMap = new Map();
+    for (const day of allDays) for (const [id, , , last] of byDay[day].apps) lastMap.set(id, Math.max(last, lastMap.get(id) || 0));
     let totalAppViews = 0;
     const appUsage = (apps || [])
       .filter((a) => !a.trashed)
@@ -380,28 +325,27 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
     const prev7 = dailyAll.slice(-14, -7).reduce((a, d) => a + d.views, 0);
     const trend = prev7 > 0 ? Math.round(((last7 - prev7) / prev7) * 100) : last7 > 0 ? 100 : 0;
 
-    const totalsRow = (totalsRes.results || [])[0] || {};
-    const errMap = new Map((errorsRes.results || []).map((r) => [r.day, Number(r.count) || 0]));
-    const errorsDaily = daily.map((d) => ({ day: d.day, count: errMap.get(d.day) || 0 }));
+    const errorsDaily = daily.map(({ day }) => ({
+      day,
+      count: (byDay[day] ? byDay[day].status : []).reduce((a, [status, n]) => a + (status >= 400 ? n : 0), 0),
+    }));
 
-    const shareList = (rows, key) => {
-      const list = rows.map((r) => ({
-        key: r[key] || '기타',
-        views: Number(r.count) || 0,
-        visitors: Number(r.visitors) || 0,
+    const shareList = (keyAt) => {
+      const list = sumBy(windowDays, 'envs', keyAt, 3, 4);
+      const sum = list.reduce((a, r) => a + r.count, 0);
+      return list.map((r) => ({
+        key: r.key || '기타',
+        views: r.count,
+        visitors: r.visitors,
+        share: sum > 0 ? Math.round((r.count / sum) * 1000) / 10 : 0,
       }));
-      const sum = list.reduce((a, r) => a + r.views, 0);
-      return list.map((r) => ({ ...r, share: sum > 0 ? Math.round((r.views / sum) * 1000) / 10 : 0 }));
     };
 
-    const heatRows = heatmapRes.results || [];
     const heatmap = [];
     for (let i = 0; i < 7; i += 1) {
       const day = kstDay(Date.now() - (6 - i) * 86400000);
-      const cells = Array.from({ length: 24 }, (_, hour) => {
-        const found = heatRows.find((r) => r.day === day && Number(r.h) === hour);
-        return { day, hour, count: found ? Number(found.count) || 0 : 0 };
-      });
+      const hours = byDay[day] ? byDay[day].hours : [];
+      const cells = Array.from({ length: 24 }, (_, hour) => ({ day, hour, count: hours[hour] || 0 }));
       heatmap.push(...cells);
     }
     const hourly = Array.from({ length: 24 }, (_, hour) => ({
@@ -413,7 +357,7 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
       available: true,
       days: span,
       timezone: 'Asia/Seoul',
-      generatedAt: new Date().toISOString(),
+      generatedAt,
       totals: {
         today: sumWindow(dailyAll, 1),
         week: sumWindow(dailyAll, 7),
@@ -422,24 +366,20 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
       daily,
       apps: appUsage,
       appUsage,
-      devices: shareList(deviceRes.results || [], 'device'),
-      os: shareList(osRes.results || [], 'os'),
-      browsers: shareList(browserRes.results || [], 'browser'),
-      countries: (countryRes.results || []).map((r) => ({ code: r.code || 'XX', count: Number(r.count) || 0 })),
-      topPaths: (pathRes.results || []).map((r) => ({
-        path: r.path,
-        count: Number(r.count) || 0,
-        visitors: Number(r.visitors) || 0,
-      })),
+      devices: shareList(0),
+      os: shareList(1),
+      browsers: shareList(2),
+      countries: sumBy(windowDays, 'sources', 1, 2).slice(0, 10).map((r) => ({ code: r.key, count: r.count })),
+      topPaths: sumBy(windowDays, 'paths', 0, 1, 2).slice(0, 10).map((r) => ({ path: r.key, count: r.count, visitors: r.visitors })),
       heatmap,
-      status: (statusRes.results || []).map((r) => ({ status: Number(r.status), count: Number(r.count) || 0 })),
-      referrers: (refsRes.results || []).map((r) => ({ host: r.host || 'direct', count: Number(r.count) || 0 })),
+      status: sumBy(windowDays, 'status', 0, 1).map((r) => ({ status: r.key, count: r.count })),
+      referrers: sumBy(windowDays, 'sources', 0, 2).slice(0, 10).map((r) => ({ host: r.key, count: r.count })),
       hourly,
       errorsDaily,
       checks: {
-        rows: Number(totalsRow.rows) || 0,
-        firstDay: totalsRow.firstDay || null,
-        lastDay: totalsRow.lastDay || null,
+        rows: allDays.reduce((a, day) => a + byDay[day].rows, 0),
+        firstDay: allDays[0] || null,
+        lastDay: allDays[allDays.length - 1] || null,
         botShare: humanViews + botViews > 0 ? Math.round((botViews / (humanViews + botViews)) * 100) : 0,
         trend,
         appRuns: totalAppViews,
@@ -450,8 +390,8 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
       },
     };
   } catch (err) {
-    return emptyStats(days, `통계를 읽지 못했습니다: ${(err && err.message) || '알 수 없는 오류'}`);
+    return emptyStats(days, `통계를 읽지 못했습니다: ${dbErrorMessage(err) || (err && err.message) || '알 수 없는 오류'}`);
   }
 }
 
-module.exports = { recordView, pruneStats, readStats, kstDay };
+module.exports = { recordView, pruneStats, closeStats, readStats, readDbUsage, dbErrorMessage, kstDay };

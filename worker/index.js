@@ -13,6 +13,7 @@ const { handleApi, json, HttpError } = require('./api');
 const store = require('./store');
 const auth = require('./auth');
 const stats = require('./stats');
+const { pruneBoard } = require('../src/board');
 const build = require('../src/build');
 const { injectAppAds, injectAppMeta, injectAppAnalytics, injectAppBanner } = require('../src/miniapp-ads');
 const { redactSecrets } = require('../src/secrets');
@@ -194,7 +195,7 @@ async function handleRequest(request, env, url) {
       }
       const status = err.status || 500;
       if (status >= 500) console.error('[myhome]', err && err.stack ? err.stack : String(err));
-      const message = err.message || 'internal error';
+      const message = stats.dbErrorMessage(err) || err.message || 'internal error';
       if (path.startsWith('/api/') || path.startsWith('/auth/')) {
         return json({ error: message, status }, status);
       }
@@ -217,8 +218,13 @@ export default {
     return response;
   },
   async scheduled(event, env, ctx) {
-    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(stats.pruneStats(env));
-    else await stats.pruneStats(env);
+    const work = Promise.all([
+      stats.pruneStats(env),
+      stats.closeStats(env),
+      env.STATS ? pruneBoard(env.STATS).catch(() => {}) : null,
+    ]);
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(work);
+    else await work;
   },
 };
 

@@ -4,12 +4,16 @@ data/admin.json
 data/admin.json.tmp
 # 로컬 미리보기 방문 통계(배포는 D1 사용)
 data/views.jsonl
+# 로컬 문의게시판(배포는 D1 사용, 개인정보 포함)
+data/board.sqlite*
 uploads/*
 !uploads/.gitkeep
 .trash/
 .DS_Store
 *.log
 dist/
+# 빌드 때 git 기록으로 만드는 업데이트 내역
+.generated/
 .wrangler/
 
 # 로컬 "기본 로고 백업"(관리자 로고 되돌리기용, 저장소에는 기본 로고만)

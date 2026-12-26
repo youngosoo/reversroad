@@ -1,7 +1,8 @@
 'use strict';
 
-const { logoUrl } = require('../assets');
+const { logoUrl, assetUrl } = require('../assets');
 const { layout, esc, attr, safeJson, formatDate, appCard, adSlot, breadcrumbs, prose } = require('./layout');
+const { CATEGORIES: BOARD_CATEGORIES, LIMITS: BOARD_LIMITS } = require('../board');
 const { icon, appIcon } = require('./icons');
 const { GUIDES, findGuide } = require('../content/guides');
 const { CATEGORIES, getCategory, listCategories } = require('../categories');
@@ -484,7 +485,7 @@ function homePage({ site, apps, guides = GUIDES }) {
         <h2>앱에서 문제를 발견하셨나요?</h2>
         <p>어떤 앱의 어느 화면에서 무슨 일이 있었는지 알려 주시면 확인 후 반영합니다. 앱 제안도 환영합니다.</p>
       </div>
-      <a class="btn primary" href="/contact">문의하기</a>
+      <a class="btn primary" href="/board">문의게시판</a>
     </section>
   </div>
   ${FILTER_SCRIPT}
@@ -842,6 +843,99 @@ function aboutPage({ site, apps, guides = GUIDES }) {
   });
 }
 
+/** 문의게시판. 글 목록·글쓰기·글 보기는 /assets/board.js 가 API 로 채웁니다. */
+function boardPage({ site }) {
+  const crumbs = breadcrumbs([
+    { label: '홈', href: '/', url: site.domain ? `${site.domain}/` : undefined },
+    { label: '문의게시판', href: '/board' },
+  ]);
+  const body = `
+  <div class="shell">
+    ${crumbs.html}
+    <header class="page-head">
+      <h1>문의게시판</h1>
+      <p class="lead">앱 오류, 정정 요청, 만들었으면 하는 앱을 남겨 주세요. 회원가입 없이 쓰고, 답변도 여기서 확인합니다.</p>
+    </header>
+    <div class="board" id="board">
+      <p class="notice ok" id="boardStatus" role="status"></p>
+      <noscript><p class="notice err">문의게시판은 자바스크립트가 켜져 있어야 동작합니다. <a href="/contact">이메일로 문의하기</a></p></noscript>
+
+      <section id="boardList">
+        <div class="board-bar">
+          <h2 tabindex="-1">문의 <span class="board-num" id="boardCount"></span></h2>
+          <a class="btn primary" href="#write">글쓰기</a>
+        </div>
+        <ul class="board-rows" id="boardRows"><li class="board-empty">불러오는 중…</li></ul>
+        <div class="board-pager" id="boardPager" hidden></div>
+        <p class="muted small">이메일이 편하시면 <a href="/contact">이메일 문의</a>를 이용해 주세요.</p>
+      </section>
+
+      <section id="boardWrite" hidden>
+        <form class="card board-form" id="boardForm">
+          <h2 tabindex="-1">문의 쓰기</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="bf_category">문의 종류</label>
+              <select id="bf_category" name="category" required>
+                <option value="">골라 주세요</option>
+                ${BOARD_CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label for="bf_name">이름 또는 별명</label>
+              <input id="bf_name" name="name" type="text" maxlength="${BOARD_LIMITS.name}" autocomplete="nickname" required />
+            </div>
+            <div class="field">
+              <label for="bf_password">글 비밀번호</label>
+              <input id="bf_password" name="password" type="password" minlength="${BOARD_LIMITS.passwordMin}" maxlength="${BOARD_LIMITS.passwordMax}" autocomplete="new-password" aria-describedby="bf_passwordHint" required />
+            </div>
+            <p class="muted small field full" id="bf_passwordHint">비밀번호는 ${BOARD_LIMITS.passwordMin}자 이상입니다. 비밀글을 열거나 글을 지울 때 필요하며, 잊으면 찾을 수 없습니다.</p>
+            <div class="field">
+              <label for="bf_phone">전화번호 <span class="muted">(선택)</span></label>
+              <input id="bf_phone" name="phone" type="tel" inputmode="tel" maxlength="13" placeholder="010-1234-5678" autocomplete="tel-national" aria-describedby="bf_contactHint" />
+            </div>
+            <div class="field">
+              <label for="bf_email">이메일 <span class="muted">(선택)</span></label>
+              <input id="bf_email" name="email" type="email" maxlength="${BOARD_LIMITS.email}" placeholder="name@example.com" autocomplete="email" aria-describedby="bf_contactHint" />
+            </div>
+            <p class="muted small field full" id="bf_contactHint">전화번호와 이메일은 공개 글에서도 다른 방문자에게 보이지 않고, 운영자만 확인합니다.</p>
+            <div class="field full">
+              <label for="bf_title">제목</label>
+              <input id="bf_title" name="title" type="text" maxlength="${BOARD_LIMITS.title}" required />
+            </div>
+            <div class="field full">
+              <label for="bf_content">내용</label>
+              <textarea id="bf_content" name="content" rows="9" maxlength="${BOARD_LIMITS.content}" aria-describedby="bf_contentHint" required></textarea>
+              <p class="muted small board-hint" id="bf_contentHint"><span>앱 오류는 앱 이름, 기기와 브라우저, 문제가 생긴 순서를 적어 주세요.</span><span id="boardLength">0/${BOARD_LIMITS.content}자</span></p>
+            </div>
+          </div>
+          <label class="board-check"><input type="checkbox" name="secret" checked aria-describedby="boardSecretHint" /> 비밀글로 남기기</label>
+          <p class="muted small board-check-hint" id="boardSecretHint"></p>
+          <label class="board-check"><input type="checkbox" name="agree" required /> 개인정보 수집·이용에 동의합니다 (필수)</label>
+          <p class="muted small board-check-hint">답변을 위해 이름, 글 비밀번호, 문의 내용과 선택해서 적은 전화번호·이메일을 글이 삭제될 때까지 보관합니다. 동의하지 않으면 게시판에 글을 쓸 수 없습니다. <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a></p>
+          <div class="board-trap" aria-hidden="true"><label>비워 두세요 <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <p class="board-error" role="alert"></p>
+          <div class="board-actions"><button class="btn primary" type="submit">등록하기</button><a class="btn" href="#list">취소</a></div>
+        </form>
+      </section>
+
+      <section id="boardPost" hidden></section>
+    </div>
+  </div>
+  <script src="${attr(assetUrl('board.js'))}" defer></script>`;
+
+  return layout({
+    site,
+    title: '문의게시판',
+    description: '회원가입 없이 앱 오류, 정정 요청, 앱 제안을 남기고 답변을 확인하는 게시판입니다.',
+    path: '/board',
+    body,
+    nav: 'contact',
+    noIndex: true, // 이용자가 쓴 글이라 검색 결과에 올리지 않습니다
+    noAds: true, // 자동 광고가 글 목록을 첫 화면 밖으로 밀어냅니다
+  });
+}
+
 function contactPage({ site }) {
   const crumbs = breadcrumbs([
     { label: '홈', href: '/', url: site.domain ? `${site.domain}/` : undefined },
@@ -853,7 +947,7 @@ function contactPage({ site }) {
     ${crumbs.html}
     <header class="page-head">
       <h1>문의하기</h1>
-      <p class="lead">앱 오류 제보, 콘텐츠 정정, 광고·제휴, 개인정보 관련 요청을 아래 이메일로 받습니다.</p>
+      <p class="lead">앱 오류 제보, 콘텐츠 정정, 광고·제휴, 개인정보 관련 요청을 이메일로 받습니다. 공개된 곳에서 답변을 확인하고 싶거나 이메일이 번거로우면 <a href="/board">문의게시판</a>을 이용해 주세요.</p>
     </header>
     <div class="contact-grid">
       <div class="card contact-card">
@@ -895,7 +989,7 @@ function contactPage({ site }) {
       </section>
       <section class="prose-block">
         <h2>개인정보 관련 요청</h2>
-        <p>사이트는 회원 정보를 보관하지 않으며, 앱에 입력한 내용은 서버로 전송되지 않습니다. 문의 과정에서 남은 이메일과 문의 내용의 삭제를 원하시면 같은 주소로 요청해 주세요. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 확인하세요.</p>
+        <p>사이트는 회원 정보를 보관하지 않으며, 앱에 입력한 내용은 서버로 전송되지 않습니다. 문의 과정에서 남은 이메일과 문의 내용의 삭제를 원하시면 같은 주소로 요청해 주세요. 문의게시판에 쓴 글은 글 비밀번호로 직접 지울 수 있습니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 확인하세요.</p>
       </section>
     </div>
   </div>`;
@@ -1285,6 +1379,7 @@ module.exports = {
   appsPage,
   appDetailPage,
   aboutPage,
+  boardPage,
   contactPage,
   guideIndexPage,
   guideDetailPage,

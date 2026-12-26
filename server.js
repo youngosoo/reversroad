@@ -3,6 +3,8 @@
 require('dotenv').config();
 
 const path = require('path');
+const { promisify } = require('util');
+const execFile = promisify(require('child_process').execFile);
 const crypto = require('crypto');
 const express = require('express');
 const fsp = require('fs/promises');
@@ -24,6 +26,10 @@ const { logoUrl, bannerUrl } = require('./src/assets');
 const passwordStore = require('./src/password');
 const seo = require('./src/seo');
 const localStats = require('./src/local-stats');
+const updates = require('./src/updates');
+const { buildDbStatus } = require('./src/db-status');
+const board = require('./src/board');
+const { openBoard } = require('./src/local-board');
 const pages = require('./src/views/pages');
 const { GUIDES, findGuide } = require('./src/content/guides');
 
@@ -247,6 +253,30 @@ app.get('/api/apps/:id/download', auth.requireAuth, async (req, res, next) => {
 
 // ---------------- 방문 통계 (관리자 대시보드) ----------------
 
+// 관리자 "업데이트" 메뉴 — 사이트 변경(git 기록)과 앱 등록·수정 내역
+app.get('/api/admin/updates', auth.requireAuth, async (req, res, next) => {
+  try {
+    const history = await execFile('git', updates.GIT_ARGS, { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 })
+      .then(({ stdout }) => updates.parseLog(stdout))
+      .catch(() => []); // git 저장소가 아니면 앱 내역만 보여 줍니다
+    res.json(updates.buildUpdates(history, await manifest.readApps()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 관리자 "DB관리" 메뉴 — 로컬에서는 data 폴더의 파일을 읽습니다 (KV 는 배포 서버에만 있음)
+app.get('/api/admin/db', auth.requireAuth, async (req, res, next) => {
+  try {
+    const counts = await openBoard()
+      .prepare('SELECT (SELECT COUNT(*) FROM inquiries) AS inquiries, (SELECT COUNT(*) FROM board_attempts) AS attempts')
+      .first();
+    res.json(buildDbStatus({ ...(await localStats.readUsage()), ...counts, kvKeys: null, appIds: [] }));
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/stats', auth.requireAuth, async (req, res, next) => {
   try {
     const days = Number(req.query.days || 30);
@@ -259,6 +289,20 @@ app.get('/api/stats', auth.requireAuth, async (req, res, next) => {
 });
 
 // ---------------- 사이트 설정 API ----------------
+
+// 문의게시판 (공개 글쓰기·열람 + 관리자 답변)
+app.use(['/api/board', '/api/admin/board'], async (req, res, next) => {
+  try {
+    const result = await board.handleBoard(
+      { db: openBoard(), ip: req.ip, secret: sessionSecret, isAdmin: Boolean(req.session && req.session.user) },
+      { method: req.method, path: req.originalUrl.split('?')[0].replace(/\/+$/, ''), query: req.query, body: req.body }
+    );
+    if (!result) return next();
+    res.set('Cache-Control', 'no-store').status(result.status).json(result.data);
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.get('/api/site', async (req, res, next) => {
   try {
@@ -608,6 +652,14 @@ app.get('/about', async (req, res, next) => {
     const site = await currentSite(req);
     const apps = meta.filterVisible(await manifest.readApps());
     res.send(pages.aboutPage({ site, apps, guides: GUIDES }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/board', async (req, res, next) => {
+  try {
+    res.send(pages.boardPage({ site: await currentSite(req) }));
   } catch (err) {
     next(err);
   }

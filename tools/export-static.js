@@ -14,10 +14,12 @@
 const fs = require('fs');
 const fsp = require('fs/promises');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
 const manifest = require('../src/manifest');
 const siteStore = require('../src/site');
 const build = require('../src/build');
+const updates = require('../src/updates');
 const { injectAppAds } = require('../src/miniapp-ads');
 const secrets = require('../src/secrets');
 const { logoUrl } = require('../src/assets');
@@ -214,6 +216,12 @@ function injectAppHead(html, { app, site }) {
     }
   }
 
+  // 5) 관리자 "업데이트" 메뉴용 변경 내역 (Worker 에 함께 묶이고, 정적 파일로는 공개되지 않습니다)
+  const history = readGitLog();
+  await fsp.mkdir(path.join(ROOT, '.generated'), { recursive: true });
+  await fsp.writeFile(path.join(ROOT, '.generated', 'updates.json'), JSON.stringify(history), 'utf8');
+  log(`  업데이트 내역 ${history.length}건`);
+
   const size = await dirSize(OUT);
   log(`✓ 정적 빌드 완료: ${path.relative(ROOT, OUT)}/`);
   log(`  도메인(기준): ${site.domain}`);
@@ -223,6 +231,15 @@ function injectAppHead(html, { app, site }) {
   console.error(`✗ ${err.message}`);
   process.exit(1);
 });
+
+function readGitLog() {
+  try {
+    return updates.parseLog(execFileSync('git', updates.GIT_ARGS, { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }));
+  } catch (err) {
+    console.warn(`  ⚠ git 기록을 읽지 못해 업데이트 내역이 비어 있습니다: ${err.message.split('\n')[0]}`);
+    return [];
+  }
+}
 
 async function dirSize(dir) {
   let total = 0;

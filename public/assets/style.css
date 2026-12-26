@@ -231,7 +231,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 
 /* 폼 요소 */
 input, select, textarea, button { font: inherit; color: inherit; }
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="url"], input[type="date"], textarea, select {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"], input[type="tel"], input[type="url"], input[type="date"], input[type="password"], textarea, select {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -426,12 +426,7 @@ header.top .theme-toggle { margin-left: 0; }
 .home #apps { scroll-margin-top: 210px; margin-top: clamp(2.5rem, 5vw, 4rem); }
 
 /* 첫 화면 */
-.home-hero { background: var(--bg-soft); padding: clamp(2.5rem, 6vw, 5rem) 0; position: relative; }
-/* 도로 중앙선 — 이름(REVERSE ROAD)에서 가져온 유일한 장식 */
-.home-hero::after {
-  content: ''; position: absolute; inset: auto 0 0; height: 4px;
-  background: repeating-linear-gradient(90deg, var(--road) 0 44px, transparent 44px 72px);
-}
+.home-hero { background: var(--bg-soft); padding: clamp(2.5rem, 6vw, 5rem) 0; }
 .home-hero-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 80px); align-items: center; }
 .home-hero h1 { font-size: clamp(2.125rem, 1.3rem + 3.4vw, 3.5rem); line-height: 1.18; letter-spacing: -0.045em; margin: 0 0 1.25rem; max-width: 9em; text-wrap: wrap; }
 .home-lead { font-size: 1.125rem; color: var(--text-soft); margin: 0 0 2rem; max-width: 34em; }
@@ -1076,6 +1071,7 @@ dialog.modal::backdrop { background: rgba(8, 10, 14, 0.55); }
   .grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr; }
   .consent { flex-direction: column; align-items: stretch; }
+  .consent p { flex: none; } /* 세로 배치에서는 320px 가 높이로 쓰여 빈 공간이 생깁니다 */
   td.actions { text-align: left; }
   .kv { grid-template-columns: 76px 1fr; }
 }
@@ -1084,4 +1080,52 @@ dialog.modal::backdrop { background: rgba(8, 10, 14, 0.55); }
   .site-header, .site-footer, .consent, .ad-slot, .toolbar, .breadcrumb { display: none !important; }
   body { background: #fff; color: #000; }
   a { color: #000; text-decoration: underline; }
+}
+
+/* 문의게시판 */
+.board { max-width: 860px; margin-bottom: 4rem; }
+.board h2 { outline: none; margin: 0; overflow-wrap: anywhere; }
+.board .btn { min-height: 44px; }
+.board input, .board select, .board textarea { font-size: 1rem; }
+.board-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.board-num { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.board-rows { list-style: none; margin: 0 0 20px; padding: 0; border-top: 1px solid var(--border-strong); }
+.board-rows li { margin: 0; border-bottom: 1px solid var(--border); }
+.board-rows a { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto auto; align-items: center; gap: 4px 16px; padding: 16px 8px; color: var(--text); text-decoration: none; }
+.board-rows a:hover { background: var(--surface-2); }
+.board-rows a:hover .board-title { text-decoration: underline; }
+.board-empty { padding: 48px 8px; text-align: center; color: var(--muted); }
+.board-cat, .board-meta { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+.board-title { font-weight: 600; overflow-wrap: anywhere; }
+.board-lock { vertical-align: -2px; margin-right: 6px; }
+.board-state { font-size: 0.8125rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.board-state.is-done { color: var(--ok); }
+.board-pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 20px; font-variant-numeric: tabular-nums; }
+.board-pager[hidden] { display: none; }
+.board-form, .board-article, .board-pass { padding: clamp(20px, 4vw, 32px); }
+.board-form h2 { margin-bottom: 20px; }
+.board-form .form-grid p { margin: 0; }
+.board-hint { display: flex; justify-content: space-between; gap: 12px; }
+.board-hint span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.board-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; font-size: 1rem; }
+.board-check input { margin: 0; width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--accent); }
+.board-check-hint { margin: 0 0 0 30px; }
+.board-trap { position: absolute; left: -9999px; }
+.board-error { color: var(--danger); font-size: 0.9375rem; margin: 16px 0 0; }
+.board-error:empty { display: none; }
+.board-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.board-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 10px; }
+.board-secret { color: var(--muted); font-size: 0.8125rem; }
+.board-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.board-article > .board-text { margin-top: 24px; }
+.board-reply { margin-top: 32px; padding: 20px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.board-reply h3 { margin: 0 0 10px; font-size: 1rem; }
+.board-pass { max-width: 480px; }
+.board-article ~ .board-pass { margin-top: 16px; }
+.board-pass[hidden] { display: none; }
+@media (max-width: 640px) {
+  .board-rows a { grid-template-columns: minmax(0, 1fr) auto; }
+  .board-title { grid-column: 1 / -1; grid-row: 2; }
+  .board-meta { grid-column: 1 / -1; }
+  .board-state { grid-column: 2; grid-row: 1; }
 }

@@ -74,6 +74,78 @@
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
 
+.inq-list { display: grid; gap: 14px; margin: 18px 0; }
+.inq { padding: 18px 20px; }
+.inq h2 { margin: 6px 0 2px; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.inq-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 16px; }
+.inq-contact { margin-top: 6px; overflow-wrap: anywhere; }
+.inq-wait { color: var(--danger); font-weight: 700; }
+.inq-done { color: var(--ok); font-weight: 700; }
+.inq .form-footer { margin-top: 10px; }
+
+.upd-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+.upd-tabs button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); font-size: 0.875rem; cursor: pointer; }
+.upd-tabs button:hover { border-color: var(--accent); }
+.upd-tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-weight: 700; }
+.upd-group { padding: 18px 20px; margin-bottom: 16px; }
+.upd-group h2 { margin: 0 0 8px; font-size: 1.0625rem; }
+.upd-list { list-style: none; margin: 0; padding: 0; }
+.upd-list li { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 4px 12px; margin: 0; padding: 11px 0; border-top: 1px solid var(--border); }
+.upd-list time { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.upd-list summary { cursor: pointer; }
+.upd-list .upd-title { font-weight: 600; overflow-wrap: anywhere; }
+.upd-detail { margin-top: 8px; color: var(--text-soft); font-size: 0.875rem; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.upd-group > .btn { margin-top: 8px; }
+@media (max-width: 600px) { .upd-list li { grid-template-columns: minmax(0, 1fr); } }
+
+/* DB관리 */
+.db-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.db-head .hint { margin: 0; }
+.db-head .btn { flex: 0 0 auto; }
+#dbBody { transition: opacity 0.15s; }
+#dbBody.is-loading { opacity: 0.5; }
+.db-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.db-kpi { padding: 14px 16px; }
+.db-kpi span { display: block; color: var(--muted); font-size: 0.8125rem; }
+.db-kpi b { display: block; margin-top: 2px; font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.02em; }
+.db-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.db-card { padding: 18px 20px; min-width: 0; }
+.db-wide { grid-column: 1 / -1; }
+.db-card h2 { margin: 0 0 4px; font-size: 1.0625rem; }
+.db-card .hint { margin: 0 0 14px; }
+.db-meter { height: 14px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.db-meter i { display: block; height: 100%; min-width: 4px; border-radius: 999px; background: var(--accent); }
+.db-meter.is-high i { background: var(--danger); }
+.db-scale { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 0; font-size: 0.875rem; }
+.db-facts { margin: 14px 0 0; padding: 0; }
+.db-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 0.875rem; }
+.db-facts dt { color: var(--muted); }
+.db-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.db-bar { margin: 0 0 14px; }
+.db-bar p { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 5px; font-size: 0.875rem; }
+.db-bar b { font-variant-numeric: tabular-nums; }
+.db-bar-track { display: block; height: 10px; }
+.db-bar-track i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.db-chart { position: relative; margin: 52px 0 0; padding-left: 44px; }
+.db-plot { position: relative; height: 190px; }
+.db-tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
+.db-tick span { position: absolute; right: 100%; top: -0.75em; padding-right: 8px; color: var(--muted); font-size: 0.75rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.db-cols { position: absolute; inset: 0; display: flex; border-radius: 4px; }
+.db-col { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.db-col i { width: calc(100% - 2px); max-width: 24px; border-radius: 4px 4px 0 0; background: var(--accent); }
+.db-col.is-on i { background: var(--accent-hover); outline: 2px solid var(--text); outline-offset: 0; }
+.db-days { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 0.75rem; }
+.db-tip { position: absolute; bottom: calc(100% + 6px); z-index: 2; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+.db-tip b { margin-right: 6px; }
+.db-table { margin-top: 14px; }
+.db-table summary { cursor: pointer; font-size: 0.875rem; }
+.db-table div { max-height: 260px; overflow: auto; margin-top: 8px; }
+.db-table table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.db-table th, .db-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.db-table th:last-child, .db-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .db-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .db-grid { grid-template-columns: minmax(0, 1fr); } .db-card { padding: 16px; } }
+
 /* 대시보드 통계 */
 .view .dash-visits { margin-bottom: 22px; }
   .field[hidden] { display: none !important; }
@@ -165,6 +237,9 @@
       </ul>
       <p class="side-group" id="navOps">운영</p>
       <ul aria-labelledby="navOps">
+        <li><a class="side-link" href="#board" data-nav="board">문의게시판<span class="side-num is-alert" id="navWaiting" hidden></span></a></li>
+        <li><a class="side-link" href="#updates" data-nav="updates">업데이트</a></li>
+        <li><a class="side-link" href="#db" data-nav="db">DB관리</a></li>
         <li><a class="side-link" href="#ads" data-nav="ads">광고·통계</a></li>
         <li><a class="side-link" href="#password" data-nav="password">비밀번호</a></li>
       </ul>
@@ -201,7 +276,7 @@
       </select>
       <button class="btn small" type="button" id="dashRefresh">새로고침</button>
     </div>
-    <p class="hint">방문자·웹앱 사용량·접속 환경(기기·OS·브라우저)·유입 경로를 한 화면에서 봅니다. 한국 시간 기준이며 봇은 방문자 지표에서 제외합니다.</p>
+    <p class="hint">방문자·웹앱 사용량·접속 환경(기기·OS·브라우저)·유입 경로를 한 화면에서 봅니다. 한국 시간 기준이며 봇은 방문자 지표에서 제외합니다. 오늘 통계는 10분 동안 저장해 두고 다시 쓰며, 새로고침을 누르면 바로 최신 값을 읽습니다.</p>
     <div id="dashStatus" class="muted small"></div>
 
       <nav class="dash-nav" aria-label="방문 통계 메뉴">
@@ -642,6 +717,37 @@
     </form>
   </section>
     </div>
+    <div class="view" id="view-board" data-view="board" data-title="문의게시판" hidden>
+  <section class="card panel">
+    <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
+      <select id="inqFilter" style="width:auto" aria-label="문의 거르기">
+        <option value="all">전체 문의</option>
+        <option value="waiting">답변 대기</option>
+      </select>
+      <button class="btn small" type="button" id="inqRefresh">새로고침</button>
+      <div class="spacer"></div>
+      <a class="btn small" href="/board" target="_blank" rel="noopener">게시판 보기</a>
+    </div>
+    <p class="hint" style="margin:12px 0 0">비밀글에 단 답변은 글 비밀번호를 아는 작성자만 볼 수 있습니다. 공개 글의 답변은 누구나 봅니다.</p>
+  </section>
+  <div id="inqList" class="inq-list"></div>
+  <div class="row" id="inqPager" style="align-items:center;justify-content:center;gap:12px" hidden></div>
+    </div>
+
+    <div class="view" id="view-updates" data-view="updates" data-title="업데이트" hidden>
+  <p class="hint" id="updSummary" role="status">불러오는 중…</p>
+  <div class="upd-tabs" id="updTabs" role="group" aria-label="분류로 거르기"></div>
+  <div id="updGroups"></div>
+    </div>
+
+    <div class="view" id="view-db" data-view="db" data-title="DB관리" hidden>
+  <div class="db-head">
+    <p class="hint" id="dbSummary" role="status">불러오는 중…</p>
+    <button class="btn small" type="button" id="dbRefresh">새로고침</button>
+  </div>
+  <div id="dbBody"></div>
+    </div>
+
     <div class="view" id="view-password" data-view="password" data-title="비밀번호" hidden>
   <section class="card panel">
     <p class="hint">
@@ -970,7 +1076,7 @@ for (const [key, id] of Object.entries(FORMS)) {
 }
 let leaving = false;
 window.addEventListener('beforeunload', (e) => {
-  if (!leaving && dirtyKeys().length) e.preventDefault();
+  if (!leaving && (dirtyKeys().length || inqDraftDirty())) e.preventDefault();
 });
 
 let categoriesCache = [];
@@ -1428,7 +1534,7 @@ document.getElementById('editSave').addEventListener('click', async () => {
 });
 
 document.getElementById('logout').addEventListener('click', async () => {
-  if (dirtyKeys().length && !confirm('저장하지 않은 내용이 있습니다. 로그아웃할까요?')) return;
+  if ((dirtyKeys().length || inqDraftDirty()) && !confirm('저장하지 않은 내용이 있습니다. 로그아웃할까요?')) return;
   leaving = true;
   await fetch('/auth/logout', { method: 'POST' });
   location.href = '/';
@@ -2299,12 +2405,12 @@ for (const tab of document.querySelectorAll('.dash-tab')) {
 const initialTab = (location.hash || '').match(/^#dash-(overview|visitors|apps|devices|checks)$/);
 setDashTab(initialTab ? initialTab[1] : 'overview');
 
-async function loadDashboard() {
+async function loadDashboard({ fresh = false } = {}) {
   const range = Number((document.getElementById('dashRange') || {}).value || 30);
   const statusEl = document.getElementById('dashStatus');
   if (statusEl) statusEl.textContent = '통계를 불러오는 중…';
   try {
-    const data = await api(`/api/stats?days=${range}`);
+    const data = await api(`/api/stats?days=${range}${fresh ? '&fresh=1' : ''}`);
     renderDashboard(data);
     if (statusEl) {
       statusEl.textContent = data.available
@@ -2316,10 +2422,301 @@ async function loadDashboard() {
   }
 }
 
+// ------------------------------------------------------------- 문의게시판
+
+const inqList = document.getElementById('inqList');
+const inqFilter = document.getElementById('inqFilter');
+let inqPage = 1;
+
+function inqDraftDirty() {
+  return [...inqList.querySelectorAll('textarea')].some((el) => el.value !== el.defaultValue);
+}
+
+async function loadInquiries() {
+  let data;
+  try {
+    data = await api(`/api/admin/board?filter=${inqFilter.value}&page=${inqPage}`);
+  } catch (err) {
+    inqList.innerHTML = `<p class="muted">문의를 불러오지 못했습니다: ${esc(err.message)}</p>`;
+    return;
+  }
+  inqPage = data.page;
+  const badge = document.getElementById('navWaiting');
+  badge.hidden = !data.waiting;
+  badge.innerHTML = `${data.waiting}<span class="sr-only">개 답변 대기</span>`;
+  inqList.innerHTML = data.items.map((q) => `
+    <article class="card inq" data-id="${q.id}" data-title="${esc(q.title)}">
+      <div class="muted small"><span class="${q.repliedAt ? 'inq-done' : 'inq-wait'}">${q.repliedAt ? '답변 완료' : '답변 대기'}</span> · ${esc(q.category)} · ${q.secret ? '비밀글' : '공개 글'}</div>
+      <h2>${esc(q.title)}</h2>
+      <div class="muted small">${esc(q.name)} · ${new Date(q.createdAt).toLocaleString('ko-KR')}</div>
+      ${q.phone || q.email ? `<div class="small inq-contact">${[
+        q.phone && `전화 <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a>`,
+        q.email && `이메일 <a href="mailto:${esc(q.email)}">${esc(q.email)}</a>`,
+      ].filter(Boolean).join(' · ')}</div>` : ''}
+      <div class="inq-text">${esc(q.content)}</div>
+      <div class="field">
+        <label for="inq_${q.id}">답변</label>
+        <textarea id="inq_${q.id}" rows="4" maxlength="3000">${esc(q.reply || '')}</textarea>
+      </div>
+      <div class="form-footer">
+        <button class="btn primary small" type="button" data-inq="reply">${q.reply ? '답변 수정' : '답변 등록'}</button>
+        ${q.secret ? '' : '<button class="btn small" type="button" data-inq="secret">비밀글로 바꾸기</button>'}
+        <div class="spacer"></div>
+        <button class="btn danger small" type="button" data-inq="delete">삭제</button>
+      </div>
+    </article>`).join('') || `<p class="muted">${inqFilter.value === 'waiting' ? '답변을 기다리는 문의가 없습니다.' : '아직 문의가 없습니다.'}</p>`;
+  const pager = document.getElementById('inqPager');
+  pager.hidden = data.pages < 2;
+  pager.innerHTML = `
+    <button class="btn small" type="button" data-go="${inqPage - 1}"${inqPage <= 1 ? ' disabled' : ''}>이전</button>
+    <span>${inqPage} / ${data.pages}</span>
+    <button class="btn small" type="button" data-go="${inqPage + 1}"${inqPage >= data.pages ? ' disabled' : ''}>다음</button>`;
+}
+
+/** 목록을 다시 그리면 쓰던 답변이 사라지므로 먼저 묻습니다 */
+function inqCanReload() {
+  return !inqDraftDirty() || confirm('저장하지 않은 답변이 있습니다. 버리고 계속할까요?');
+}
+
+inqList.addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-inq]');
+  if (!button) return;
+  const card = button.closest('.inq');
+  const { id, title } = card.dataset;
+  const area = card.querySelector('textarea');
+  const act = button.dataset.inq;
+  if (act === 'delete' && !confirm(`"${title}" 문의를 완전히 삭제합니다. 되돌릴 수 없습니다.`)) return;
+  if (act === 'secret' && !confirm(`"${title}" 문의를 비밀글로 바꿀까요? 다시 공개로 되돌릴 수 없습니다.`)) return;
+  // 다른 문의에 쓰던 답변은 그대로 두도록, 이 문의의 입력만 저장된 것으로 봅니다
+  const others = [...inqList.querySelectorAll('textarea')].filter((el) => el !== area && el.value !== el.defaultValue);
+  const drafts = others.map((el) => [el.id, el.value]);
+  if (act === 'secret' && area.value !== area.defaultValue) drafts.push([area.id, area.value]);
+  button.disabled = true;
+  try {
+    if (act === 'reply') await api(`/api/admin/board/${id}/reply`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reply: area.value }) });
+    if (act === 'secret') await api(`/api/admin/board/${id}/secret`, { method: 'PUT' });
+    if (act === 'delete') await api(`/api/admin/board/${id}`, { method: 'DELETE' });
+    say({ reply: '답변을 저장했습니다', secret: '비밀글로 바꿨습니다', delete: '문의를 삭제했습니다' }[act]);
+    await loadInquiries();
+    for (const [key, value] of drafts) {
+      const el = document.getElementById(key);
+      if (el) el.value = value;
+    }
+  } catch (err) {
+    button.disabled = false;
+    say(err.message, 'err');
+  }
+});
+inqFilter.addEventListener('change', () => {
+  if (!inqCanReload()) { inqFilter.value = inqFilter.value === 'all' ? 'waiting' : 'all'; return; }
+  inqPage = 1;
+  loadInquiries();
+});
+document.getElementById('inqRefresh').addEventListener('click', () => { if (inqCanReload()) loadInquiries(); });
+document.getElementById('inqPager').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-go]');
+  if (!button || !inqCanReload()) return;
+  inqPage = Number(button.dataset.go);
+  loadInquiries();
+});
+
+// ------------------------------------------------------------- 업데이트 내역
+
+const UPD_PREVIEW = 5; // 전체 보기에서 분류마다 보여 줄 개수
+let updData = null;
+let updFilter = '';
+
+async function loadUpdates() {
+  const summary = document.getElementById('updSummary');
+  try {
+    updData = await api('/api/admin/updates');
+    summary.textContent = updData.total
+      ? `모두 ${updData.total}건 · 최근 업데이트 ${dateOnly(updData.latest)}`
+      : '아직 업데이트 내역이 없습니다.';
+    renderUpdates();
+  } catch (err) {
+    summary.textContent = `업데이트 내역을 불러오지 못했습니다: ${err.message}`;
+  }
+}
+
+function renderUpdates() {
+  const { groups, total } = updData;
+  document.getElementById('updTabs').innerHTML = [{ name: '', label: '전체', count: total }, ...groups.map((g) => ({ name: g.name, label: g.name, count: g.items.length }))]
+    .map((t) => `<button type="button" data-upd="${esc(t.name)}" aria-pressed="${t.name === updFilter}">${esc(t.label)} ${t.count}</button>`).join('');
+  document.getElementById('updGroups').innerHTML = groups.filter((g) => !updFilter || g.name === updFilter).map((g) => {
+    const items = updFilter ? g.items : g.items.slice(0, UPD_PREVIEW);
+    return `
+    <section class="card upd-group">
+      <h2>${esc(g.name)} <span class="muted">${g.items.length}</span></h2>
+      <ul class="upd-list">${items.map((u) => `
+        <li><time datetime="${esc(u.date)}">${dateOnly(u.date)}</time>${u.detail
+    ? `<details><summary class="upd-title">${esc(u.title)}</summary><div class="upd-detail">${esc(u.detail)}</div></details>`
+    : `<span class="upd-title">${esc(u.title)}</span>`}</li>`).join('')}
+      </ul>
+      ${items.length < g.items.length ? `<button class="btn small" type="button" data-upd="${esc(g.name)}">${esc(g.name)} ${g.items.length}건 모두 보기</button>` : ''}
+    </section>`;
+  }).join('');
+}
+
+document.getElementById('view-updates').addEventListener('click', (e) => {
+  const button = e.target.closest('[data-upd]');
+  if (!button) return;
+  updFilter = button.dataset.upd;
+  renderUpdates();
+  // 다시 그리면서 사라진 초점을 고른 분류 버튼으로 옮깁니다
+  document.querySelector('#updTabs [aria-pressed="true"]').focus();
+});
+
+// ------------------------------------------------------------- DB관리 (메뉴를 열 때만 조회)
+
+let dbLoaded = false;
+let dbBusy = false;
+
+function fmtBytes(n) {
+  if (n < 1000) return `${n} B`;
+  if (n < 1e6) return `${(n / 1e3).toFixed(1)} KB`;
+  return `${(n / 1e6).toFixed(n < 1e8 ? 1 : 0)} MB`;
+}
+const dbDay = (day) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일`;
+
+/** 눈금이 딱 떨어지도록 세로축 최댓값을 올림합니다 (눈금 4칸) */
+function dbAxisStep(max) {
+  const raw = Math.max(max / 4, 1);
+  const base = 10 ** Math.floor(Math.log10(raw));
+  return Math.ceil([1, 2, 2.5, 5, 10].map((m) => m * base).find((s) => s >= raw));
+}
+
+function dbBars(items) {
+  const max = Math.max(1, ...items.map((it) => it.count));
+  return items.map((it) => `<div class="db-bar"><p><span>${esc(it.label)}</span><b>${fmtNum(it.count)}</b></p><span class="db-bar-track">${it.count ? `<i style="width:${(it.count / max) * 100}%"></i>` : ''}</span></div>`).join('');
+}
+
+function dbDailyChart(daily) {
+  const step = dbAxisStep(Math.max(...daily.map((d) => d.count)));
+  const top = step * 4;
+  const peak = daily.reduce((a, d) => (d.count > a.count ? d : a));
+  return `
+    <div class="db-chart">
+      <div class="db-plot">
+        ${[0, 1, 2, 3, 4].map((k) => `<div class="db-tick" style="bottom:${k * 25}%"><span>${fmtNum(step * k)}</span></div>`).join('')}
+        <div class="db-cols" id="dbCols" tabindex="0" role="group" aria-label="최근 30일 날짜별 방문 기록 막대 그래프. 가장 많은 날 ${dbDay(peak.day)} ${fmtNum(peak.count)}건. 좌우 화살표로 날짜를 옮깁니다.">
+          ${daily.map((d) => `<div class="db-col">${d.count ? `<i style="height:max(2px, ${(d.count / top) * 100}%)"></i>` : ''}</div>`).join('')}
+        </div>
+        <div class="db-tip" id="dbTip" role="status" hidden></div>
+      </div>
+      <div class="db-days" aria-hidden="true"><span>${dbDay(daily[0].day)}</span><span>${dbDay(daily[Math.floor(daily.length / 2)].day)}</span><span>오늘</span></div>
+    </div>
+    <details class="db-table"><summary>표로 보기</summary><div tabindex="0" role="region" aria-label="날짜별 기록 표"><table>
+      <thead><tr><th scope="col">날짜</th><th scope="col">기록</th></tr></thead>
+      <tbody>${[...daily].reverse().map((d) => `<tr><td>${dbDay(d.day)}</td><td>${fmtNum(d.count)}</td></tr>`).join('')}</tbody>
+    </table></div></details>`;
+}
+
+function bindDbChart(daily) {
+  const cols = document.getElementById('dbCols');
+  const tip = document.getElementById('dbTip');
+  let at = -1;
+  const show = (i) => {
+    if (cols.children[at]) cols.children[at].classList.remove('is-on');
+    at = i;
+    tip.hidden = i < 0;
+    if (i < 0) return;
+    cols.children[i].classList.add('is-on');
+    tip.innerHTML = `<b>${fmtNum(daily[i].count)}건</b>${dbDay(daily[i].day)}${i === daily.length - 1 ? ' (진행 중)' : ''}`;
+    const half = tip.offsetWidth / 2;
+    const x = ((i + 0.5) / daily.length) * cols.clientWidth;
+    tip.style.left = `${Math.min(Math.max(x, half), cols.clientWidth - half)}px`;
+  };
+  const track = (e) => {
+    const box = cols.getBoundingClientRect();
+    show(Math.min(daily.length - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * daily.length))));
+  };
+  cols.addEventListener('pointermove', track);
+  cols.addEventListener('pointerdown', track);
+  cols.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(-1); });
+  cols.addEventListener('focus', () => { if (at < 0) show(daily.length - 1); });
+  cols.addEventListener('blur', () => show(-1));
+  cols.addEventListener('keydown', (e) => {
+    const next = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: daily.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    show(Math.min(daily.length - 1, Math.max(0, next)));
+  });
+}
+
+function renderDb(d) {
+  const pct = (d.bytes / d.limitBytes) * 100;
+  const level = pct >= 80 ? '정리가 필요합니다' : pct >= 60 ? '여유가 줄고 있습니다' : '여유 있습니다';
+  const kpis = [
+    ['DB 용량', fmtBytes(d.bytes)],
+    ['저장된 기록', `${fmtNum(d.rows)}건`],
+    ['오늘 쌓인 방문 기록', `${fmtNum(d.today)}건`],
+    ['파일·설정 저장소', d.kv ? `${fmtNum(d.kv.total)}개` : '—'],
+  ];
+  document.getElementById('dbBody').innerHTML = `
+    <div class="db-kpis">${kpis.map(([label, value]) => `<div class="card db-kpi"><span>${label}</span><b>${value}</b></div>`).join('')}</div>
+    <div class="db-grid">
+      <section class="card db-card">
+        <h2>용량 사용률</h2>
+        <p class="hint">Cloudflare 무료 플랜의 DB 하나당 한도 ${fmtBytes(d.limitBytes)} 기준입니다.</p>
+        <div class="db-meter${pct >= 80 ? ' is-high' : ''}" role="meter" aria-label="DB 용량 사용률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(1)}"><i style="width:${Math.min(100, pct)}%"></i></div>
+        <p class="db-scale"><strong>${pct.toFixed(1)}% 사용 · ${level}</strong><span class="muted">${fmtBytes(d.bytes)} / ${fmtBytes(d.limitBytes)}</span></p>
+        <dl class="db-facts">
+          <div><dt>하루 평균 방문 기록 (최근 7일)</dt><dd>${fmtNum(d.perDay)}건</dd></div>
+          <div><dt>${d.retentionDays}일치가 모두 쌓였을 때 예상 용량</dt><dd>${d.projectedBytes ? `약 ${fmtBytes(d.projectedBytes)}` : '—'}</dd></div>
+          <div><dt>방문 기록 기간</dt><dd>${d.firstDay ? `${esc(d.firstDay)} ~ ${esc(d.lastDay)}` : '기록 없음'}</dd></div>
+        </dl>
+      </section>
+      <section class="card db-card">
+        <h2>종류별 기록 수</h2>
+        <p class="hint">방문 통계는 ${d.retentionDays}일이 지나면 배포 서버에서 자동으로 지워집니다.</p>
+        ${dbBars(d.tables.map((t) => ({ label: t.label, count: t.rows })))}
+      </section>
+      <section class="card db-card db-wide">
+        <h2>날짜별 방문 기록 (최근 30일)</h2>
+        <p class="hint">하루에 DB에 새로 쌓인 기록 수입니다. 검색 로봇의 접속도 포함합니다.</p>
+        ${dbDailyChart(d.daily)}
+      </section>
+      <section class="card db-card db-wide">
+        <h2>파일·설정 저장소 (KV)</h2>
+        ${d.kv ? `<p class="hint">${d.kv.unused ? `사용하지 않는 항목이 ${fmtNum(d.kv.unused)}개 있습니다. 예전 페이지나 목록에 없는 앱의 파일입니다.` : '사용하지 않는 항목이 없습니다.'}</p>${dbBars(d.kv.kinds)}`
+    : '<p class="hint">배포 서버에만 있는 저장소라 이 PC에서는 표시되지 않습니다.</p>'}
+      </section>
+    </div>`;
+  bindDbChart(d.daily);
+}
+
+async function loadDb() {
+  if (dbBusy) return;
+  dbBusy = true;
+  const summary = document.getElementById('dbSummary');
+  const body = document.getElementById('dbBody');
+  const button = document.getElementById('dbRefresh');
+  button.disabled = true;
+  body.classList.add('is-loading');
+  try {
+    const data = await api('/api/admin/db');
+    renderDb(data);
+    dbLoaded = true;
+    summary.textContent = `이 사이트의 DB 현황 · ${new Date(data.generatedAt).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })} 기준`;
+  } catch (err) {
+    summary.textContent = `DB 현황을 불러오지 못했습니다: ${err.message}`;
+  } finally {
+    dbBusy = false;
+    button.disabled = false;
+    body.classList.remove('is-loading');
+  }
+}
+
+function openDbView() { if (currentView() === 'db' && !dbLoaded) loadDb(); }
+window.addEventListener('hashchange', openDbView);
+document.getElementById('dbRefresh').addEventListener('click', loadDb);
+openDbView();
+
 const dashRangeEl = document.getElementById('dashRange');
-if (dashRangeEl) dashRangeEl.addEventListener('change', loadDashboard);
+if (dashRangeEl) dashRangeEl.addEventListener('change', () => loadDashboard());
 const dashRefreshEl = document.getElementById('dashRefresh');
-if (dashRefreshEl) dashRefreshEl.addEventListener('click', loadDashboard);
+if (dashRefreshEl) dashRefreshEl.addEventListener('click', () => loadDashboard({ fresh: true }));
 
 showView({ focus: false });
 markSaved('add');
@@ -2331,6 +2728,8 @@ loadCategories()
   .then(loadSite)
   .catch((err) => say(err.message, 'err'));
 loadDashboard();
+loadInquiries();
+loadUpdates();
 </script>
 </body>
 </html>

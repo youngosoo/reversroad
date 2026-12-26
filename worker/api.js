@@ -10,6 +10,10 @@ const auth = require('./auth');
 const store = require('./store');
 const appService = require('./apps');
 const stats = require('./stats');
+const board = require('../src/board');
+const updates = require('../src/updates');
+const { buildDbStatus } = require('../src/db-status');
+const siteUpdates = require('../.generated/updates.json'); // npm run build:static 이 만듭니다
 const meta = require('../src/meta');
 const categories = require('../src/categories');
 const siteStore = require('../src/site-config');
@@ -51,6 +55,24 @@ async function readBody(request) {
     return { ...fields, _files: files };
   }
   return {};
+}
+
+/** 로그인 없이 받는 요청은 크기를 먼저 확인합니다 */
+async function readSmallJson(request, maxBytes = 64 * 1024) {
+  const tooBig = () => new HttpError(413, '내용이 너무 깁니다');
+  if (Number(request.headers.get('content-length')) > maxBytes) throw tooBig();
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body || []) {
+    size += chunk.byteLength;
+    if (size > maxBytes) throw tooBig();
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(await new Blob(chunks).text());
+  } catch {
+    return {};
+  }
 }
 
 /** /api/... 처리. 처리하지 않는 경로면 null 을 돌려줍니다. */
@@ -158,15 +180,44 @@ async function handleApi(request, env, url) {
     });
   }
 
+  /* -------------------------------------------- 문의게시판 (공개 + 관리자) */
+  if (/^\/api\/(admin\/)?board(\/|$)/.test(path)) {
+    const result = await board.handleBoard(
+      {
+        db: env.STATS,
+        ip: auth.clientIp(request),
+        secret: await store.sessionSecret(env),
+        isAdmin: Boolean(await auth.currentUser(request, env)),
+      },
+      {
+        method,
+        path,
+        query: Object.fromEntries(url.searchParams),
+        body: method === 'GET' ? {} : await readSmallJson(request),
+      }
+    );
+    return result ? json(result.data, result.status) : null;
+  }
+
   /* -------------------------------------------- 관리자 전용 */
   const user = await auth.currentUser(request, env);
   if (!user) throw new HttpError(401, '로그인이 필요합니다');
+
+  if (path === '/api/admin/updates' && method === 'GET') {
+    return json(updates.buildUpdates(siteUpdates, await store.readApps(env)));
+  }
+
+  if (path === '/api/admin/db' && method === 'GET') {
+    const [usage, kvKeys, apps] = await Promise.all([stats.readDbUsage(env), store.listKeys(env), store.readApps(env)]);
+    return json(buildDbStatus({ ...usage, kvKeys, appIds: apps.map((a) => a.id) }));
+  }
 
   if (path === '/api/stats' && method === 'GET') {
     const days = Number(url.searchParams.get('days') || 30);
     const apps = (await store.readApps(env)).filter((a) => !a.trashed);
     const site = store.publicSite(await store.readSite(env), host);
-    return json(await stats.readStats(env, { days, apps, site }));
+    const fresh = url.searchParams.get('fresh') === '1'; // 새로고침 버튼 — 10분 저장본을 건너뜁니다
+    return json(await stats.readStats(env, { days, apps, site, fresh }));
   }
 
   if (path === '/api/site' && method === 'PUT') {

@@ -170,6 +170,21 @@ async function pruneStats(env) {
   }
 }
 
+/** 관리자 "DB관리"용 원본 값 — 방문 기록은 날짜 색인을 한 번만 훑어 모두 구합니다 */
+async function readDbUsage(env) {
+  if (!env || !env.STATS) throw new Error('D1(STATS) 바인딩이 없습니다');
+  const [daily, counts] = await env.STATS.batch([
+    env.STATS.prepare('SELECT day, COUNT(*) AS count FROM views GROUP BY day ORDER BY day'),
+    env.STATS.prepare('SELECT (SELECT COUNT(*) FROM inquiries) AS inquiries, (SELECT COUNT(*) FROM board_attempts) AS attempts'),
+  ]);
+  return {
+    bytes: Number(counts.meta && counts.meta.size_after) || 0,
+    daily: daily.results || [],
+    ...counts.results[0],
+    retentionDays: RETENTION_DAYS,
+  };
+}
+
 /* ------------------------------------------------ 집계 */
 
 function emptyStats(days, reason) {
@@ -454,4 +469,4 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
   }
 }
 
-module.exports = { recordView, pruneStats, readStats, kstDay };
+module.exports = { recordView, pruneStats, readStats, readDbUsage, kstDay };

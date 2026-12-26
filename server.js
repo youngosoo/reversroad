@@ -27,6 +27,7 @@ const passwordStore = require('./src/password');
 const seo = require('./src/seo');
 const localStats = require('./src/local-stats');
 const updates = require('./src/updates');
+const { buildDbStatus } = require('./src/db-status');
 const board = require('./src/board');
 const { openBoard } = require('./src/local-board');
 const pages = require('./src/views/pages');
@@ -259,6 +260,18 @@ app.get('/api/admin/updates', auth.requireAuth, async (req, res, next) => {
       .then(({ stdout }) => updates.parseLog(stdout))
       .catch(() => []); // git 저장소가 아니면 앱 내역만 보여 줍니다
     res.json(updates.buildUpdates(history, await manifest.readApps()));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// 관리자 "DB관리" 메뉴 — 로컬에서는 data 폴더의 파일을 읽습니다 (KV 는 배포 서버에만 있음)
+app.get('/api/admin/db', auth.requireAuth, async (req, res, next) => {
+  try {
+    const counts = await openBoard()
+      .prepare('SELECT (SELECT COUNT(*) FROM inquiries) AS inquiries, (SELECT COUNT(*) FROM board_attempts) AS attempts')
+      .first();
+    res.json(buildDbStatus({ ...(await localStats.readUsage()), ...counts, kvKeys: null, appIds: [] }));
   } catch (err) {
     next(err);
   }

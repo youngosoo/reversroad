@@ -12,6 +12,7 @@ const appService = require('./apps');
 const stats = require('./stats');
 const board = require('../src/board');
 const updates = require('../src/updates');
+const { buildDbStatus } = require('../src/db-status');
 const siteUpdates = require('../.generated/updates.json'); // npm run build:static 이 만듭니다
 const meta = require('../src/meta');
 const categories = require('../src/categories');
@@ -204,6 +205,11 @@ async function handleApi(request, env, url) {
 
   if (path === '/api/admin/updates' && method === 'GET') {
     return json(updates.buildUpdates(siteUpdates, await store.readApps(env)));
+  }
+
+  if (path === '/api/admin/db' && method === 'GET') {
+    const [usage, kvKeys, apps] = await Promise.all([stats.readDbUsage(env), store.listKeys(env), store.readApps(env)]);
+    return json(buildDbStatus({ ...usage, kvKeys, appIds: apps.map((a) => a.id) }));
   }
 
   if (path === '/api/stats' && method === 'GET') {

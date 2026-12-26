@@ -114,6 +114,18 @@ async function listFiles(env, id) {
   return out;
 }
 
+/** 저장소의 모든 키 이름 (관리자 "DB관리"용) */
+async function listKeys(env) {
+  const names = [];
+  let cursor;
+  do {
+    const page = await kv(env).list({ cursor });
+    names.push(...page.keys.map((k) => k.name));
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  return names;
+}
+
 async function getFile(env, id, rel) {
   return kv(env).get(fileKey(id, rel), 'arrayBuffer');
 }
@@ -260,6 +272,7 @@ module.exports = {
   writePages,
   getPage,
   isGenerated,
+  listKeys,
   rebuild,
   sessionSecret,
 };

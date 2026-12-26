@@ -374,4 +374,18 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
   };
 }
 
-module.exports = { record, readStats };
+/** 관리자 "DB관리"용 원본 값 — 용량은 로컬 데이터 파일 두 개의 크기입니다 */
+async function readUsage() {
+  const counts = new Map();
+  for (const row of await readRows()) counts.set(row.day, (counts.get(row.day) || 0) + 1);
+  const sizes = await Promise.all(
+    [FILE, path.join(ROOT, 'data', 'board.sqlite')].map((file) => fsp.stat(file).then((s) => s.size, () => 0))
+  );
+  return {
+    bytes: sizes[0] + sizes[1],
+    daily: [...counts].map(([day, count]) => ({ day, count })),
+    retentionDays: 180,
+  };
+}
+
+module.exports = { record, readStats, readUsage };

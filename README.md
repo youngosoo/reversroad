@@ -266,7 +266,7 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 - **접속 환경**: User-Agent 를 서버에서 분류해 `device`(mobile/tablet/desktop), `os`(iOS/Android/Windows/macOS/Linux/ChromeOS), `browser`(Chrome/Safari/Edge/Firefox/Samsung/Opera) 를 함께 저장합니다. 국가는 Cloudflare `request.cf.country` 를 씁니다.
 - **개인정보**: IP 원문은 저장하지 않고 `날짜+IP+UA+고정 솔트`의 SHA-256 앞 16자(`visitor`)만 저장합니다. 하루 단위 순방문자 수를 세는 용도입니다.
 - **저장소**: D1 `reversroad-stats` (바인딩 `STATS`, id `cd8e9742-dce8-4248-9900-f2ca3d64a80d`). 무료 플랜 기준 **행 쓰기 10만/일 · 읽기 500만/일**로, KV 쓰기 한도(1,000/일)와 별개입니다. 180일이 지난 행은 매일 03:17(KST) 크론이 지웁니다.
-- **10분 저장**: 대시보드 집계는 방문 기록을 십여 번 훑으므로 결과를 Cloudflare 캐시에 10분간 담아 다시 씁니다(`worker/stats.js` 의 `queryStatsCached`). **새로고침** 버튼은 항상 D1 에서 새로 읽습니다.
+- **읽기 아끼기**: D1 은 돌려준 행이 아니라 **훑은 행**을 셉니다. 지난 날짜는 하루에 한 번만 집계해 KV `stats:days` 에 저장하고(크론 또는 첫 조회), 그 뒤로는 오늘 기록만 읽습니다. 오늘 집계도 Cloudflare 캐시에 10분간 담아 다시 쓰며 **새로고침** 버튼은 오늘 기록을 새로 읽습니다(`worker/stats-days.js`). 지난 날짜를 다시 집계하려면 `stats:days` 키를 지우세요.
 - **스키마**: `worker/stats-schema.sql`. 새 환경에서는 아래처럼 적용합니다.
 
 ```bash

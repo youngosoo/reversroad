@@ -13,6 +13,7 @@
  *   file:<id>/<경로>   앱 파일 (index.html 등)
  *   gone:<id>          삭제된 앱 표시 (정적 배포본에 남은 파일을 가리기 위함)
  *   rl:<ip>            로그인 시도 횟수
+ *   stats:days         지난 날짜의 방문 집계 (worker/stats-days.js)
  *   asset:logo         관리자가 올린 로고 이미지(원본 바이트)
  *   asset:logo-meta    올린 로고 정보(형식·크기·해시)
  */

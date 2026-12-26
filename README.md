@@ -260,7 +260,7 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 
 ## 7-1. 관리자 대시보드 (방문 통계)
 
-관리자 화면 **대시보드**의 “방문 통계”가 탭(개요 · 방문자 · 웹앱 · 접속 환경 · 점검)로 나뉘어 방문자 추이, 접속 환경(PC·모바일·태블릿 비율), **웹앱별 사용량**(실행·방문자·비중·최근 사용), 접속 OS·브라우저, 유입 경로, 국가, 7일 시간대 히트맵, 인기 페이지, 관리자 확인 항목을 보여 줍니다. 조회 기간은 최근 7/30/90일입니다.
+관리자 화면 **대시보드**의 “방문 통계”는 핵심만 한 화면에 보여 줍니다: 오늘·7일·30일 방문 숫자, 방문자 추이, **웹앱별 사용량**(실행·방문자·비중·최근 사용), 인기 페이지, 유입 경로. 조회 기간은 최근 7/30/90일입니다. 기기·OS·브라우저·국가·시간대·오류 집계는 화면에는 없지만 계속 기록하며 `/api/stats` 응답에 들어 있습니다.
 
 - **수집**: Worker 가 공개 HTML 응답(404 포함)마다 **Cloudflare D1** 에 1행을 `ctx.waitUntil` 로 기록합니다. `/api`, `/auth`, `/assets`, 관리자·로그인 화면, 정적 파일, 봇은 세지 않습니다. 응답 지연은 없습니다.
 - **접속 환경**: User-Agent 를 서버에서 분류해 `device`(mobile/tablet/desktop), `os`(iOS/Android/Windows/macOS/Linux/ChromeOS), `browser`(Chrome/Safari/Edge/Firefox/Samsung/Opera) 를 함께 저장합니다. 국가는 Cloudflare `request.cf.country` 를 씁니다.

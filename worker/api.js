@@ -216,7 +216,8 @@ async function handleApi(request, env, url) {
     const days = Number(url.searchParams.get('days') || 30);
     const apps = (await store.readApps(env)).filter((a) => !a.trashed);
     const site = store.publicSite(await store.readSite(env), host);
-    return json(await stats.readStats(env, { days, apps, site }));
+    const fresh = url.searchParams.get('fresh') === '1'; // 새로고침 버튼 — 10분 저장본을 건너뜁니다
+    return json(await stats.readStats(env, { days, apps, site, fresh }));
   }
 
   if (path === '/api/site' && method === 'PUT') {

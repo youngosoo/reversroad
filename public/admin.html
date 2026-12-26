@@ -276,7 +276,7 @@
       </select>
       <button class="btn small" type="button" id="dashRefresh">새로고침</button>
     </div>
-    <p class="hint">방문자·웹앱 사용량·접속 환경(기기·OS·브라우저)·유입 경로를 한 화면에서 봅니다. 한국 시간 기준이며 봇은 방문자 지표에서 제외합니다.</p>
+    <p class="hint">방문자·웹앱 사용량·접속 환경(기기·OS·브라우저)·유입 경로를 한 화면에서 봅니다. 한국 시간 기준이며 봇은 방문자 지표에서 제외합니다. 통계는 10분 동안 저장해 두고 다시 쓰며, 새로고침을 누르면 바로 최신 값을 읽습니다.</p>
     <div id="dashStatus" class="muted small"></div>
 
       <nav class="dash-nav" aria-label="방문 통계 메뉴">
@@ -2405,12 +2405,12 @@ for (const tab of document.querySelectorAll('.dash-tab')) {
 const initialTab = (location.hash || '').match(/^#dash-(overview|visitors|apps|devices|checks)$/);
 setDashTab(initialTab ? initialTab[1] : 'overview');
 
-async function loadDashboard() {
+async function loadDashboard({ fresh = false } = {}) {
   const range = Number((document.getElementById('dashRange') || {}).value || 30);
   const statusEl = document.getElementById('dashStatus');
   if (statusEl) statusEl.textContent = '통계를 불러오는 중…';
   try {
-    const data = await api(`/api/stats?days=${range}`);
+    const data = await api(`/api/stats?days=${range}${fresh ? '&fresh=1' : ''}`);
     renderDashboard(data);
     if (statusEl) {
       statusEl.textContent = data.available
@@ -2714,9 +2714,9 @@ document.getElementById('dbRefresh').addEventListener('click', loadDb);
 openDbView();
 
 const dashRangeEl = document.getElementById('dashRange');
-if (dashRangeEl) dashRangeEl.addEventListener('change', loadDashboard);
+if (dashRangeEl) dashRangeEl.addEventListener('change', () => loadDashboard());
 const dashRefreshEl = document.getElementById('dashRefresh');
-if (dashRefreshEl) dashRefreshEl.addEventListener('click', loadDashboard);
+if (dashRefreshEl) dashRefreshEl.addEventListener('click', () => loadDashboard({ fresh: true }));
 
 showView({ focus: false });
 markSaved('add');

@@ -11,6 +11,7 @@
 const TIMEZONE_OFFSET_MS = 9 * 60 * 60 * 1000; // Asia/Seoul
 const SALT = 'reversroad-stats-v1';
 const RETENTION_DAYS = 180;
+const CACHE_SECONDS = 600; // 대시보드 집계를 다시 쓰는 시간 (10분)
 
 const SKIP_PREFIXES = ['/api/', '/auth/', '/assets/', '/admin', '/login'];
 const SKIP_PATHS = new Set([
@@ -247,7 +248,126 @@ function settingsChecks(site) {
   ];
 }
 
-async function readStats(env, { days = 30, apps = [], site = null } = {}) {
+/** 대시보드 집계 쿼리 전체 — 한 번에 방문 기록을 십여 번 훑으므로 queryStatsCached 를 거쳐 부릅니다 */
+function queryStats(env, start, weekStart) {
+  return Promise.all([
+    env.STATS.prepare(
+      `SELECT day,
+              SUM(CASE WHEN ua <> 'bot' THEN 1 ELSE 0 END) AS views,
+              COUNT(DISTINCT CASE WHEN ua <> 'bot' THEN visitor END) AS visitors,
+              SUM(CASE WHEN ua = 'bot' THEN 1 ELSE 0 END) AS bots
+       FROM views WHERE day >= ? GROUP BY day ORDER BY day`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT app_id AS id,
+              SUM(CASE WHEN ua <> 'bot' THEN 1 ELSE 0 END) AS views,
+              COUNT(DISTINCT CASE WHEN ua <> 'bot' THEN visitor END) AS visitors
+       FROM views WHERE day >= ? AND app_id IS NOT NULL
+       GROUP BY app_id ORDER BY views DESC`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      'SELECT app_id AS id, MAX(ts) AS lastTs FROM views WHERE app_id IS NOT NULL GROUP BY app_id'
+    )
+      .all(),
+    env.STATS.prepare(
+      `SELECT status, COUNT(*) AS count FROM views WHERE day >= ?
+       GROUP BY status ORDER BY count DESC`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT COALESCE(ref, 'direct') AS host, COUNT(*) AS count
+       FROM views WHERE day >= ? AND ua <> 'bot'
+       GROUP BY host ORDER BY count DESC LIMIT 10`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT day,
+              CAST(strftime('%H', ts / 1000, 'unixepoch', '+9 hours') AS INTEGER) AS h,
+              COUNT(*) AS count
+       FROM views WHERE day >= ? AND ua <> 'bot'
+       GROUP BY day, h ORDER BY day, h`
+    )
+      .bind(weekStart)
+      .all(),
+    env.STATS.prepare(
+      `SELECT device, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
+       FROM views WHERE day >= ? AND ua <> 'bot'
+       GROUP BY device ORDER BY count DESC`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT os, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
+       FROM views WHERE day >= ? AND ua <> 'bot'
+       GROUP BY os ORDER BY count DESC`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT browser, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
+       FROM views WHERE day >= ? AND ua <> 'bot'
+       GROUP BY browser ORDER BY count DESC`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT COALESCE(NULLIF(country, ''), 'XX') AS code, COUNT(*) AS count
+       FROM views WHERE day >= ? AND ua <> 'bot'
+       GROUP BY code ORDER BY count DESC LIMIT 10`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT path, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
+       FROM views WHERE day >= ? AND ua <> 'bot' AND status < 400
+       GROUP BY path ORDER BY count DESC LIMIT 10`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare(
+      `SELECT day, COUNT(*) AS count FROM views
+       WHERE day >= ? AND status >= 400 GROUP BY day ORDER BY day`
+    )
+      .bind(start)
+      .all(),
+    env.STATS.prepare('SELECT COUNT(*) AS rows, MIN(day) AS firstDay, MAX(day) AS lastDay FROM views').all(),
+  ]);
+}
+
+/**
+ * 집계 결과를 Cloudflare 캐시에 10분간 담아 D1 읽기를 아낍니다.
+ * 앱 이름·사이트 설정은 담지 않으므로 바꾸면 바로 보입니다. fresh 면 다시 읽고 새로 담습니다.
+ */
+async function queryStatsCached(env, start, today, weekStart, fresh) {
+  const cache = typeof caches !== 'undefined' && caches.default ? caches.default : null;
+  // 날짜가 바뀌거나 새로 배포하면 키가 달라집니다
+  const deploy = (env.CF_VERSION_METADATA && env.CF_VERSION_METADATA.id) || '';
+  const key = new Request(`https://stats-cache.local/${start}/${today}?v=${encodeURIComponent(deploy)}`);
+  if (cache && !fresh) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) return await hit.json();
+    } catch { /* 캐시를 못 읽으면 D1 에서 읽습니다 */ }
+  }
+  const results = (await queryStats(env, start, weekStart)).map((r) => ({ results: r.results || [] }));
+  const value = { generatedAt: new Date().toISOString(), results };
+  if (cache) {
+    try {
+      await cache.put(key, new Response(JSON.stringify(value), {
+        headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${CACHE_SECONDS}` },
+      }));
+    } catch { /* 캐시 저장 실패는 무시 (다음 요청에 다시 읽음) */ }
+  }
+  return value;
+}
+
+async function readStats(env, { days = 30, apps = [], site = null, fresh = false } = {}) {
   if (!env || !env.STATS) return emptyStats(days, 'D1(STATS) 바인딩이 없습니다');
   const span = Math.max(1, Math.min(90, Number(days) || 30));
   const fetchDays = Math.max(span, 30);
@@ -256,6 +376,7 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
   const weekStart = kstDay(Date.now() - 6 * 86400000);
 
   try {
+    const { generatedAt, results } = await queryStatsCached(env, start, today, weekStart, fresh);
     const [
       dailyRes,
       appPeriodRes,
@@ -270,94 +391,7 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
       pathRes,
       errorsRes,
       totalsRes,
-    ] = await Promise.all([
-      env.STATS.prepare(
-        `SELECT day,
-                SUM(CASE WHEN ua <> 'bot' THEN 1 ELSE 0 END) AS views,
-                COUNT(DISTINCT CASE WHEN ua <> 'bot' THEN visitor END) AS visitors,
-                SUM(CASE WHEN ua = 'bot' THEN 1 ELSE 0 END) AS bots
-         FROM views WHERE day >= ? GROUP BY day ORDER BY day`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT app_id AS id,
-                SUM(CASE WHEN ua <> 'bot' THEN 1 ELSE 0 END) AS views,
-                COUNT(DISTINCT CASE WHEN ua <> 'bot' THEN visitor END) AS visitors
-         FROM views WHERE day >= ? AND app_id IS NOT NULL
-         GROUP BY app_id ORDER BY views DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        'SELECT app_id AS id, MAX(ts) AS lastTs FROM views WHERE app_id IS NOT NULL GROUP BY app_id'
-      )
-        .all(),
-      env.STATS.prepare(
-        `SELECT status, COUNT(*) AS count FROM views WHERE day >= ?
-         GROUP BY status ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT COALESCE(ref, 'direct') AS host, COUNT(*) AS count
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY host ORDER BY count DESC LIMIT 10`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT day,
-                CAST(strftime('%H', ts / 1000, 'unixepoch', '+9 hours') AS INTEGER) AS h,
-                COUNT(*) AS count
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY day, h ORDER BY day, h`
-      )
-        .bind(weekStart)
-        .all(),
-      env.STATS.prepare(
-        `SELECT device, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY device ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT os, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY os ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT browser, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY browser ORDER BY count DESC`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT COALESCE(NULLIF(country, ''), 'XX') AS code, COUNT(*) AS count
-         FROM views WHERE day >= ? AND ua <> 'bot'
-         GROUP BY code ORDER BY count DESC LIMIT 10`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT path, COUNT(*) AS count, COUNT(DISTINCT visitor) AS visitors
-         FROM views WHERE day >= ? AND ua <> 'bot' AND status < 400
-         GROUP BY path ORDER BY count DESC LIMIT 10`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare(
-        `SELECT day, COUNT(*) AS count FROM views
-         WHERE day >= ? AND status >= 400 GROUP BY day ORDER BY day`
-      )
-        .bind(start)
-        .all(),
-      env.STATS.prepare('SELECT COUNT(*) AS rows, MIN(day) AS firstDay, MAX(day) AS lastDay FROM views').all(),
-    ]);
+    ] = results;
 
     const dailyAll = fillDaily(dailyRes.results || [], start, fetchDays);
     const daily = dailyAll.slice(-span);
@@ -428,7 +462,7 @@ async function readStats(env, { days = 30, apps = [], site = null } = {}) {
       available: true,
       days: span,
       timezone: 'Asia/Seoul',
-      generatedAt: new Date().toISOString(),
+      generatedAt,
       totals: {
         today: sumWindow(dailyAll, 1),
         week: sumWindow(dailyAll, 7),

@@ -241,7 +241,7 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 | GET | `/api/apps/:id` | 공개 | 앱 하나 |
 | GET | `/api/categories` | 공개 | 분야 목록 + 분야별 앱 수 |
 | GET | `/api/site` | 공개 | 사이트 설정(공개분) |
-| GET | `/api/stats` | 관리자 | 대시보드 통계 (`?days=7` `30` `90`) — 일별 방문·순방문자, 앱 사용, 상태·유입·시간대, 확인 항목 |
+| GET | `/api/stats` | 관리자 | 대시보드 통계 (`?days=7` `30` `90`, `&fresh=1` 이면 10분 저장본을 쓰지 않음) — 일별 방문·순방문자, 앱 사용, 상태·유입·시간대, 확인 항목 |
 | PUT | `/api/site` | 관리자 | 사이트 설정 저장 (이름·운영자·이메일·도메인·AdSense ID 등) |
 | POST | `/api/analyze` | 관리자 | 파일만 분석해 메타데이터 초안 반환 (저장 안 함) |
 | POST | `/api/apps` | 관리자 | 추가 (`multipart/form-data`: id, name, desc, icon, tags, howto, file) |
@@ -266,6 +266,7 @@ cp ~/Downloads/my-app.html apps/my-app/index.html
 - **접속 환경**: User-Agent 를 서버에서 분류해 `device`(mobile/tablet/desktop), `os`(iOS/Android/Windows/macOS/Linux/ChromeOS), `browser`(Chrome/Safari/Edge/Firefox/Samsung/Opera) 를 함께 저장합니다. 국가는 Cloudflare `request.cf.country` 를 씁니다.
 - **개인정보**: IP 원문은 저장하지 않고 `날짜+IP+UA+고정 솔트`의 SHA-256 앞 16자(`visitor`)만 저장합니다. 하루 단위 순방문자 수를 세는 용도입니다.
 - **저장소**: D1 `reversroad-stats` (바인딩 `STATS`, id `cd8e9742-dce8-4248-9900-f2ca3d64a80d`). 무료 플랜 기준 **행 쓰기 10만/일 · 읽기 500만/일**로, KV 쓰기 한도(1,000/일)와 별개입니다. 180일이 지난 행은 매일 03:17(KST) 크론이 지웁니다.
+- **10분 저장**: 대시보드 집계는 방문 기록을 십여 번 훑으므로 결과를 Cloudflare 캐시에 10분간 담아 다시 씁니다(`worker/stats.js` 의 `queryStatsCached`). **새로고침** 버튼은 항상 D1 에서 새로 읽습니다.
 - **스키마**: `worker/stats-schema.sql`. 새 환경에서는 아래처럼 적용합니다.
 
 ```bash

@@ -288,7 +288,8 @@ async function readStats(env, { days = 30, apps = [], site = null, fresh = false
   try {
     const { days: byDay, generatedAt } = await readDays(env, { fresh });
     const allDays = Object.keys(byDay).sort();
-    const windowDays = allDays.filter((day) => day >= start).map((day) => byDay[day]);
+    const spanStart = kstDay(Date.now() - (span - 1) * 86400000);
+    const windowDays = allDays.filter((day) => day >= spanStart).map((day) => byDay[day]);
 
     const dailyAll = fillDaily(allDays.map((day) => ({ day, ...byDay[day] })), start, fetchDays);
     const daily = dailyAll.slice(-span);

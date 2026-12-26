@@ -196,6 +196,7 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
   const span = Math.max(1, Math.min(90, Number(days) || 30));
   const fetchDays = Math.max(span, 30);
   const start = kstDay(Date.now() - (fetchDays - 1) * 86400000);
+  const spanStart = kstDay(Date.now() - (span - 1) * 86400000);
   const weekStart = kstDay(Date.now() - 6 * 86400000);
   const rows = await readRows();
 
@@ -230,6 +231,7 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
       if (row.visitor) d.visitors.add(row.visitor);
     }
     dailyMap.set(row.day, d);
+    if (row.day < spanStart) continue; // 아래 항목은 고른 기간만 셉니다
 
     if (row.app_id) {
       const a = appMap.get(row.app_id) || { views: 0, visitors: new Set() };

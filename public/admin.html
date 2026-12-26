@@ -39,15 +39,11 @@
 .view { max-width: 1000px; }
 .view .panel { margin-bottom: 0; }
 .view .logo-meta { overflow-wrap: anywhere; }
+.view .checklist-card { margin-top: 22px; }
 .checklist-card .hint { color: var(--muted); font-size: 0.875rem; margin: 0 0 1.25rem; }
 .menu-btn { display: none; }
 .side-backdrop { display: none; }
 
-.dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 22px; }
-.dash-stat { display: grid; gap: 2px; padding: 16px 18px; color: var(--text); text-decoration: none; }
-.dash-stat:hover { border-color: var(--accent); text-decoration: none; }
-.dash-stat span { font-size: 0.8125rem; color: var(--muted); }
-.dash-stat strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .checklist-card li > span:nth-child(2) { flex: 1; min-width: 0; }
 .checklist-card li .btn { align-self: center; flex: 0 0 auto; }
 
@@ -147,9 +143,8 @@
 @media (max-width: 760px) { .db-grid { grid-template-columns: minmax(0, 1fr); } .db-card { padding: 16px; } }
 
 /* 대시보드 통계 */
-.view .dash-visits { margin-bottom: 22px; }
   .field[hidden] { display: none !important; }
-  .dash-kpis-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+  .dash-kpis-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
   @media (max-width: 980px) { .dash-kpis-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .dash-kpi { position: relative; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); min-width: 0; }
   .dash-kpi b { display: block; font-size: 1.55rem; line-height: 1.1; letter-spacing: -0.02em; }
@@ -157,46 +152,20 @@
   .dash-kpi .trend { position: absolute; top: 9px; right: 10px; font-size: 0.7rem; color: var(--muted); }
   .dash-kpi .spark { margin-top: 8px; }
   .dash-kpi .spark svg { width: 100%; height: 24px; display: block; }
-  .dash-nav { display: flex; gap: 4px; overflow-x: auto; margin: 14px 0; border-bottom: 1px solid var(--border); }
-  .dash-tab { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-soft); font: inherit; font-size: 0.875rem; white-space: nowrap; cursor: pointer; }
-  .dash-tab:hover { color: var(--accent); }
-  .dash-tab.is-active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
-  .dash-tab .nav-badge { margin-left: auto; font-size: 0.68rem; padding: 1px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-weight: 400; }
-  .dash-tab .nav-badge:empty { display: none; }
-  .dash-tab .nav-badge.bad { border-color: var(--danger); color: var(--danger); }
-  .dash-main { min-width: 0; }
-  .dash-panel { display: none; }
-  .dash-panel.is-active { display: block; }
   .dash-layout { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
   .dash-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--surface-2); min-width: 0; }
   .col-12 { grid-column: span 12; }
-  .col-8 { grid-column: span 8; }
   .col-7 { grid-column: span 7; }
   .col-5 { grid-column: span 5; }
-  .col-4 { grid-column: span 4; }
-  @media (max-width: 980px) { .col-8, .col-7, .col-5, .col-4 { grid-column: span 12; } }
+  @media (max-width: 980px) { .col-7, .col-5 { grid-column: span 12; } }
   .dash-card h3 { margin: 0 0 10px; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .dash-badge { font-size: 0.65rem; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 1px 7px; }
   .dash-legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
   .dash-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
   .dash-chart svg { width: 100%; height: auto; display: block; }
-  .dash-sub { font-size: 0.72rem; color: var(--muted); margin: 12px 0 5px; letter-spacing: 0.02em; }
-  .dash-sub:first-child { margin-top: 0; }
   .bar-row { display: grid; grid-template-columns: minmax(70px, 1.1fr) minmax(50px, 2fr) auto; gap: 8px; align-items: center; font-size: 0.8125rem; margin: 6px 0; }
   .bar-track { height: 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
   .bar-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
   .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bar-value { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.75rem; text-align: right; }
-  .donut-wrap { display: flex; align-items: center; gap: 16px; }
-  .donut { width: 118px; height: 118px; flex: 0 0 auto; }
-  .donut-legend { display: grid; gap: 5px; font-size: 0.78rem; min-width: 0; margin: 0; padding: 0; }
-  .donut-legend li { display: flex; align-items: center; gap: 6px; list-style: none; }
-  .donut-legend i { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto; }
-  .donut-legend .pct { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .dash-list { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: 0.8125rem; }
-  .dash-list li { display: flex; gap: 8px; align-items: flex-start; }
-  .dash-list .ok { color: var(--ok); }
-  .dash-list .bad { color: var(--danger); }
   .dash-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
   .dash-empty { color: var(--muted); font-size: 0.8125rem; padding: 8px 0; }
   .app-table { display: grid; gap: 0; max-height: 340px; overflow: auto; }
@@ -205,13 +174,8 @@
   .app-row .num { text-align: right; font-variant-numeric: tabular-nums; }
   .app-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .app-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .app-name .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--accent); flex: 0 0 auto; }
-  .app-name .dot.zero { background: var(--border-strong); }
   @media (max-width: 980px) { .app-row { grid-template-columns: minmax(100px, 1.4fr) minmax(50px, 1.4fr) 44px 64px; } .app-row .hide-sm { display: none; } }
-  .heat { display: grid; grid-template-columns: 28px repeat(24, 1fr); gap: 3px; align-items: center; font-size: 0.62rem; color: var(--muted); }
-  .heat .hour { text-align: center; font-size: 0.55rem; }
-  .heat .day { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .heat .cell { aspect-ratio: 1; border-radius: 2px; background: var(--surface); border: 1px solid transparent; min-width: 0; }
+  @media (max-width: 560px) { .app-row { grid-template-columns: minmax(0, 1.6fr) minmax(50px, 1fr) 48px; } .app-row > :last-child { display: none; } }
 </style>
 </head>
 <body>
@@ -220,7 +184,7 @@
     <a class="brand" href="#dashboard"><img class="brand-logo" src="/assets/logo.png" width="28" height="28" alt="" /> <span>관리자</span></a>
     <nav aria-label="관리자 메뉴">
       <ul>
-        <li><a class="side-link" href="#dashboard" data-nav="dashboard">대시보드<span class="side-num is-alert" id="navFailed" hidden></span></a></li>
+        <li><a class="side-link" href="#dashboard" data-nav="dashboard">대시보드</a></li>
       </ul>
       <p class="side-group" id="navApps">앱</p>
       <ul aria-labelledby="navApps">
@@ -240,7 +204,7 @@
         <li><a class="side-link" href="#board" data-nav="board">문의게시판<span class="side-num is-alert" id="navWaiting" hidden></span></a></li>
         <li><a class="side-link" href="#updates" data-nav="updates">업데이트</a></li>
         <li><a class="side-link" href="#db" data-nav="db">DB관리</a></li>
-        <li><a class="side-link" href="#ads" data-nav="ads">광고·통계</a></li>
+        <li><a class="side-link" href="#ads" data-nav="ads">광고·통계<span class="side-num is-alert" id="navFailed" hidden></span></a></li>
         <li><a class="side-link" href="#password" data-nav="password">비밀번호</a></li>
       </ul>
     </nav>
@@ -264,7 +228,6 @@
     </div>
 
     <div class="view" id="view-dashboard" data-view="dashboard" data-title="대시보드">
-  <div class="dash-stats" id="dashStats"></div>
   <section class="card panel dash-visits">
     <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
       <h2 style="margin:0">방문 통계</h2>
@@ -276,110 +239,28 @@
       </select>
       <button class="btn small" type="button" id="dashRefresh">새로고침</button>
     </div>
-    <p class="hint">방문자·웹앱 사용량·접속 환경(기기·OS·브라우저)·유입 경로를 한 화면에서 봅니다. 한국 시간 기준이며 봇은 방문자 지표에서 제외합니다. 오늘 통계는 10분 동안 저장해 두고 다시 쓰며, 새로고침을 누르면 바로 최신 값을 읽습니다.</p>
+    <p class="hint">한국 시간 기준이며 봇은 뺀 숫자입니다. 오늘 통계는 10분마다 바뀌고, 새로고침을 누르면 바로 최신 값을 읽습니다.</p>
     <div id="dashStatus" class="muted small"></div>
 
-      <nav class="dash-nav" aria-label="방문 통계 메뉴">
-        <button class="dash-tab is-active" type="button" data-tab="overview" aria-pressed="true">개요</button>
-        <button class="dash-tab" type="button" data-tab="visitors" aria-pressed="false">방문자</button>
-        <button class="dash-tab" type="button" data-tab="apps" aria-pressed="false">웹앱 <span class="nav-badge" id="dashNavApps"></span></button>
-        <button class="dash-tab" type="button" data-tab="devices" aria-pressed="false">접속 환경</button>
-        <button class="dash-tab" type="button" data-tab="checks" aria-pressed="false">점검 <span class="nav-badge" id="dashNavChecks"></span></button>
-      </nav>
-
-      <div class="dash-main">
-        <section class="dash-panel is-active" data-panel="overview">
-          <div class="dash-kpis-row" id="dashKpis"></div>
-          <div class="dash-layout">
-            <article class="dash-card col-12">
-              <h3>방문자 추이</h3>
-              <div class="dash-chart" id="chartVisitors"></div>
-              <div class="dash-legend">
-                <span><i style="background:var(--accent)"></i>페이지뷰</span>
-                <span><i style="background:var(--ok)"></i>순방문자</span>
-              </div>
-            </article>
-          </div>
-        </section>
-
-        <section class="dash-panel" data-panel="visitors">
-          <div class="dash-layout">
-            <article class="dash-card col-4">
-              <h3>유입 경로</h3>
-              <div id="dashRefs"></div>
-            </article>
-            <article class="dash-card col-4">
-              <h3>국가</h3>
-              <div id="dashCountries"></div>
-            </article>
-            <article class="dash-card col-4">
-              <h3>시간대 (최근 7일)</h3>
-              <div id="dashHeatmap"></div>
-            </article>
-            <article class="dash-card col-12">
-              <h3>인기 페이지</h3>
-              <div id="dashPages"></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="dash-panel" data-panel="apps">
-          <div class="dash-layout">
-            <article class="dash-card col-12">
-              <h3>웹앱 사용량 <span class="dash-badge">필수 점검</span></h3>
-              <div id="dashApps"></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="dash-panel" data-panel="devices">
-          <div class="dash-layout">
-            <article class="dash-card col-5">
-              <h3>접속 환경</h3>
-              <div class="donut-wrap">
-                <div class="donut" id="chartDevices"></div>
-                <ul class="donut-legend" id="dashDevices"></ul>
-              </div>
-            </article>
-            <article class="dash-card col-7">
-              <h3>접속 OS · 브라우저</h3>
-              <div class="dash-sub">운영체제</div>
-              <div id="dashOs"></div>
-              <div class="dash-sub">브라우저</div>
-              <div id="dashBrowsers"></div>
-            </article>
-          </div>
-        </section>
-
-        <section class="dash-panel" data-panel="checks">
-          <div class="dash-layout">
-            <article class="dash-card col-12">
-              <h3>관리자가 체크할 것</h3>
-              <div id="dashChecks"></div>
-              <div class="dash-chart" id="chartErrors"></div>
-            </article>
-          </div>
-        </section>
-      </div>
-  </section>
-  <section class="card checklist-card">
-    <h2>AdSense 준비 점검</h2>
-    <p class="hint">광고 심사에서 가장 자주 걸리는 항목을 자동으로 확인합니다. 빨간 항목을 먼저 해결하세요.</p>
-    <ul id="adsenseChecklist"></ul>
-    <p id="checklistStatus" class="small"></p>
-    <p class="muted small">
-      공개 페이지 미리보기:
-      <a href="/" target="_blank" rel="noopener">홈</a> ·
-      <a href="/apps" target="_blank" rel="noopener">앱 목록</a> ·
-      <a href="/about" target="_blank" rel="noopener">소개</a> ·
-      <a href="/contact" target="_blank" rel="noopener">문의</a> ·
-      <a href="/guide" target="_blank" rel="noopener">가이드</a> ·
-      <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a> ·
-      <a href="/terms" target="_blank" rel="noopener">이용약관</a> ·
-      <a href="/robots.txt" target="_blank" rel="noopener">robots.txt</a> ·
-      <a href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml</a> ·
-      <a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a>
-    </p>
+    <div class="dash-kpis-row" id="dashKpis"></div>
+    <div class="dash-layout">
+      <article class="dash-card col-12">
+        <h3>방문자 추이</h3>
+        <div class="dash-chart" id="chartVisitors"></div>
+        <div class="dash-legend">
+          <span><i style="background:var(--accent)"></i>페이지뷰</span>
+          <span><i style="background:var(--ok)"></i>순방문자</span>
+        </div>
+      </article>
+      <article class="dash-card col-7">
+        <h3>많이 쓰는 웹앱</h3>
+        <div id="dashApps"></div>
+      </article>
+      <article class="dash-card col-5">
+        <h3>유입 경로</h3>
+        <div id="dashRefs"></div>
+      </article>
+    </div>
   </section>
     </div>
     <div class="view" id="view-apps" data-view="apps" data-title="앱 목록" hidden>
@@ -715,6 +596,25 @@
         <span class="muted" id="adsStatus"></span>
       </div>
     </form>
+  </section>
+  <section class="card checklist-card">
+    <h2>AdSense 준비 점검</h2>
+    <p class="hint">광고 심사에서 가장 자주 걸리는 항목을 자동으로 확인합니다. 빨간 항목을 먼저 해결하세요.</p>
+    <ul id="adsenseChecklist"></ul>
+    <p id="checklistStatus" class="small"></p>
+    <p class="muted small">
+      공개 페이지 미리보기:
+      <a href="/" target="_blank" rel="noopener">홈</a> ·
+      <a href="/apps" target="_blank" rel="noopener">앱 목록</a> ·
+      <a href="/about" target="_blank" rel="noopener">소개</a> ·
+      <a href="/contact" target="_blank" rel="noopener">문의</a> ·
+      <a href="/guide" target="_blank" rel="noopener">가이드</a> ·
+      <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침</a> ·
+      <a href="/terms" target="_blank" rel="noopener">이용약관</a> ·
+      <a href="/robots.txt" target="_blank" rel="noopener">robots.txt</a> ·
+      <a href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml</a> ·
+      <a href="/ads.txt" target="_blank" rel="noopener">ads.txt</a>
+    </p>
   </section>
     </div>
     <div class="view" id="view-board" data-view="board" data-title="문의게시판" hidden>
@@ -2039,13 +1939,6 @@ function renderChecklist() {
   navFailed.hidden = !failed;
   navFailed.innerHTML = `${failed}<span class="sr-only">개 항목 미통과</span>`;
 
-  const onOff = (v) => (v && v.enabled ? '켜짐' : '꺼짐');
-  document.getElementById('dashStats').innerHTML = [
-    ['apps', '노출 중인 앱', `${visible.length}개`],
-    ['apps', '비노출 앱', `${hiddenCount}개`],
-    ['banner', '상단 배너', onOff(siteData.banner)],
-    ['support', '후원 안내', onOff(siteData.support)],
-  ].map(([menu, label, value]) => `<a class="card dash-stat" href="#${menu}"><span>${label}</span><strong>${value}</strong></a>`).join('');
   const status = document.getElementById('checklistStatus');
   if (status) {
     status.textContent = failed
@@ -2094,25 +1987,6 @@ function dashSvgLine(daily) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 방문자 그래프">${grid}<path d="${area}" fill="var(--accent)" opacity="0.14"></path><path d="${line('views')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"></path><path d="${line('visitors')}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round"></path>${labels}</svg>`;
 }
 
-function dashSvgBars(items, { label, value, height = 84, color = 'var(--accent)' } = {}) {
-  const W = 640;
-  const H = height;
-  const T = 8;
-  const B = 14;
-  const n = Math.max(items.length, 1);
-  const max = Math.max(1, ...items.map(value));
-  const gap = 2;
-  const bw = Math.max(2, W / n - gap);
-  const bars = items
-    .map((it, i) => {
-      const h = (H - T - B) * (value(it) / max);
-      const x = i * (bw + gap);
-      return `<rect x="${x.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 0.6).toFixed(1)}" rx="1.5" fill="${color}" opacity="0.85"><title>${esc(label(it))}: ${fmtNum(value(it))}</title></rect>`;
-    })
-    .join('');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="막대 그래프">${bars}</svg>`;
-}
-
 function dashBarList(items, { label, value, limit = 8, empty = '기록이 없습니다' } = {}) {
   if (!items || !items.length) return `<div class="dash-empty">${esc(empty)}</div>`;
   const list = items.slice(0, limit);
@@ -2138,61 +2012,6 @@ function sparkSvg(values, color = 'var(--accent)') {
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${area}" fill="${color}" opacity="0.12"></path><path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"></path></svg>`;
 }
 
-const DONUT_COLORS = ['var(--accent)', 'var(--ok)', '#f5a524', 'var(--danger)', 'var(--border-strong)'];
-
-function deviceLabel(key) {
-  return ({ desktop: 'PC · 데스크톱', mobile: '모바일', tablet: '태블릿', bot: '봇' })[key] || key || '기타';
-}
-
-function donutSvg(items) {
-  const data = (items || []).filter((i) => (i.share || 0) > 0);
-  const R = 45;
-  const C = 2 * Math.PI * R;
-  const cx = 59;
-  const cy = 59;
-  if (!data.length) {
-    return `<svg width="118" height="118" viewBox="0 0 118 118" role="img" aria-label="접속 환경 비율"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--border)" stroke-width="14"></circle><text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="9" fill="var(--muted)">데이터 없음</text></svg>`;
-  }
-  let acc = 0;
-  const rings = data
-    .map((it, i) => {
-      const len = ((it.share || 0) / 100) * C;
-      const el = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${DONUT_COLORS[i % DONUT_COLORS.length]}" stroke-width="14" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${esc(deviceLabel(it.key))} ${it.share}%</title></circle>`;
-      acc += len;
-      return el;
-    })
-    .join('');
-  const total = data.reduce((a, i) => a + (i.views || 0), 0);
-  return `<svg width="118" height="118" viewBox="0 0 118 118" role="img" aria-label="접속 환경 비율">${rings}<text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">${fmtNum(total)}</text><text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="8" fill="var(--muted)">페이지뷰</text></svg>`;
-}
-
-function donutLegend(items) {
-  const data = (items || []).filter((i) => (i.share || 0) > 0);
-  if (!data.length) return '<li class="dash-empty">기록 없음</li>';
-  return data
-    .map(
-      (it, i) =>
-        `<li><i style="background:${DONUT_COLORS[i % DONUT_COLORS.length]}"></i><span>${esc(deviceLabel(it.key))}</span><span class="pct">${it.share}% · ${fmtNum(it.views)}</span></li>`
-    )
-    .join('');
-}
-
-let regionNames = null;
-function countryName(code) {
-  if (!code || code === 'XX') return '알 수 없음';
-  try {
-    if (!regionNames) regionNames = new Intl.DisplayNames(['ko'], { type: 'region' });
-    return regionNames.of(code) || code;
-  } catch {
-    return code;
-  }
-}
-
-function flagEmoji(code) {
-  if (!/^[A-Z]{2}$/.test(code || '')) return '🌐';
-  return String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)));
-}
-
 function relTime(iso) {
   if (!iso) return '기록 없음';
   const d = new Date(iso);
@@ -2212,15 +2031,15 @@ function kpiTile({ value, label, trend, spark }) {
 }
 
 function renderAppsTable(apps) {
-  const list = (apps || []).slice().sort((a, b) => (b.views || 0) - (a.views || 0));
-  if (!list.length) return '<div class="dash-empty">등록된 앱이 없습니다.</div>';
+  const list = (apps || []).filter((a) => a.views).sort((a, b) => b.views - a.views).slice(0, 8);
+  if (!list.length) return '<div class="dash-empty">기간 안에 실행된 앱이 없습니다.</div>';
   const head = `<div class="app-row head"><span>앱</span><span>비중</span><span class="num">실행</span><span class="num hide-sm">방문자</span><span class="num">최근</span></div>`;
   const rows = list
     .map((a) => {
       const pct = Math.max(2, Math.round(a.share || 0));
       const exact = a.lastSeen ? new Date(a.lastSeen).toLocaleString('ko-KR') : '기록 없음';
       return `<div class="app-row">
-        <span class="app-name" title="${esc(a.name || a.id)}"><span class="dot${a.views ? '' : ' zero'}"></span><span>${esc(a.icon || '📦')} ${esc(a.name || a.id)}${a.hidden ? ' <span class="dash-tag">비노출</span>' : ''}</span></span>
+        <span class="app-name" title="${esc(a.name || a.id)}"><span>${esc(a.icon || '📦')} ${esc(a.name || a.id)}${a.hidden ? ' <span class="dash-tag">비노출</span>' : ''}</span></span>
         <span class="bar-track" title="${a.share || 0}%"><span class="bar-fill" style="width:${pct}%"></span></span>
         <span class="num">${fmtNum(a.views || 0)}</span>
         <span class="num hide-sm">${fmtNum(a.visitors || 0)}</span>
@@ -2231,179 +2050,30 @@ function renderAppsTable(apps) {
   return `<div class="app-table">${head}${rows}</div>`;
 }
 
-function heatmapHtml(cells) {
-  if (!cells || !cells.length) return '<div class="dash-empty">기록 없음</div>';
-  const days = [...new Set(cells.map((c) => c.day))].sort();
-  const max = Math.max(1, ...cells.map((c) => c.count || 0));
-  const header =
-    '<span></span>' +
-    Array.from({ length: 24 }, (_, h) => `<span class="hour">${h % 6 === 0 ? h : ''}</span>`).join('');
-  const rows = days
-    .map((day) => {
-      const cellsHtml = Array.from({ length: 24 }, (_, hour) => {
-        const found = cells.find((c) => c.day === day && c.hour === hour);
-        const count = found ? found.count : 0;
-        const level = count ? Math.min(4, Math.max(1, Math.ceil((count / max) * 4))) : 0;
-        const style = level ? ` style="background:var(--accent);opacity:${(0.18 + level * 0.2).toFixed(2)}"` : '';
-        return `<span class="cell"${style} title="${esc(day)} ${hour}시: ${fmtNum(count)}"></span>`;
-      }).join('');
-      return `<span class="day">${esc(day.slice(5))}</span>${cellsHtml}`;
-    })
-    .join('');
-  return `<div class="heat">${header}${rows}</div>`;
-}
-
-function renderPages(paths) {
-  const list = (paths || []).slice(0, 10);
-  if (!list.length) return '<div class="dash-empty">기록 없음</div>';
-  const max = Math.max(1, ...list.map((p) => p.count || 0));
-  return list
-    .map((p) => {
-      const pct = Math.max(2, Math.round(((p.count || 0) / max) * 100));
-      const href = esc(encodeURI(p.path || '/'));
-      return `<div class="bar-row"><a class="bar-label" href="${href}" target="_blank" rel="noopener" title="${esc(p.path)}">${esc(p.path)}</a><span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span><span class="bar-value">${fmtNum(p.count)} · ${fmtNum(p.visitors)}명</span></div>`;
-    })
-    .join('');
-}
-
 function renderDashboard(data) {
   const daily = data.daily || [];
   const totals = data.totals || {};
   const t = (w) => totals[w] || { views: 0, visitors: 0 };
-  const checks = data.checks || {};
-  const errorsTotal = (data.errorsDaily || []).reduce((a, d) => a + (d.count || 0), 0);
-
-  const usage = data.appUsage || data.apps || [];
-  const visibleUsage = usage.filter((a) => !a.hidden);
-  const usedApps = visibleUsage.filter((a) => (a.views || 0) > 0).length;
-  const navApps = document.getElementById('dashNavApps');
-  if (navApps) navApps.textContent = visibleUsage.length ? `${usedApps}/${visibleUsage.length}` : '';
-  const badSettings = (checks.settings || []).filter((s) => !s.ok).length;
-  const issueCount = (checks.unusedApps || []).length + badSettings + (errorsTotal ? 1 : 0);
-  const navChecks = document.getElementById('dashNavChecks');
-  if (navChecks) {
-    navChecks.textContent = issueCount ? String(issueCount) : 'OK';
-    navChecks.classList.toggle('bad', issueCount > 0);
-  }
-  const viewsSeries = daily.map((d) => d.views || 0);
-  const visitorSeries = daily.map((d) => d.visitors || 0);
 
   document.getElementById('dashKpis').innerHTML = [
-    kpiTile({ value: t('today').visitors, label: '오늘 방문자', spark: sparkSvg(visitorSeries, 'var(--ok)') }),
-    kpiTile({ value: t('today').views, label: '오늘 페이지뷰', spark: sparkSvg(viewsSeries) }),
-    kpiTile({ value: t('week').visitors, label: '7일 방문자', trend: checks.trend }),
+    kpiTile({ value: t('today').visitors, label: '오늘 방문자', spark: sparkSvg(daily.map((d) => d.visitors || 0), 'var(--ok)') }),
+    kpiTile({ value: t('today').views, label: '오늘 페이지뷰', spark: sparkSvg(daily.map((d) => d.views || 0)) }),
+    kpiTile({ value: t('week').visitors, label: '7일 방문자', trend: (data.checks || {}).trend }),
     kpiTile({ value: t('month').views, label: '30일 페이지뷰' }),
-    kpiTile({ value: checks.appRuns || 0, label: `앱 실행 (${data.days}일) · 페이지뷰의 ${checks.appShare || 0}%` }),
   ].join('');
 
   document.getElementById('chartVisitors').innerHTML = daily.length
     ? dashSvgLine(daily)
     : '<div class="dash-empty">아직 방문 기록이 없습니다.</div>';
 
-  document.getElementById('chartDevices').innerHTML = donutSvg(data.devices || []);
-  document.getElementById('dashDevices').innerHTML = donutLegend(data.devices || []);
-
   document.getElementById('dashApps').innerHTML = renderAppsTable(data.appUsage || data.apps || []);
 
-  const os = (data.os || []).map((o) => ({ label: `${o.key} · ${o.share}%`, count: o.views }));
-  document.getElementById('dashOs').innerHTML = dashBarList(os, {
-    label: (o) => o.label,
-    value: (o) => o.count,
-    limit: 6,
-    empty: '기록 없음',
-  });
-  const browsers = (data.browsers || []).map((b) => ({ label: `${b.key} · ${b.share}%`, count: b.views }));
-  document.getElementById('dashBrowsers').innerHTML = dashBarList(browsers, {
-    label: (b) => b.label,
-    value: (b) => b.count,
-    limit: 6,
-    empty: '기록 없음',
-  });
-
-  const refs = (data.referrers || []).map((r) => ({
-    label: r.host === 'direct' ? '직접 방문' : r.host,
-    count: r.count,
-  }));
-  document.getElementById('dashRefs').innerHTML = dashBarList(refs, {
-    label: (r) => r.label,
+  document.getElementById('dashRefs').innerHTML = dashBarList(data.referrers || [], {
+    label: (r) => (r.host === 'direct' ? '직접 방문' : r.host),
     value: (r) => r.count,
-    limit: 8,
     empty: '기록 없음',
   });
-
-  const countries = (data.countries || []).map((c) => ({
-    label: `${flagEmoji(c.code)} ${countryName(c.code)}`,
-    count: c.count,
-  }));
-  document.getElementById('dashCountries').innerHTML = dashBarList(countries, {
-    label: (c) => c.label,
-    value: (c) => c.count,
-    limit: 8,
-    empty: '기록 없음',
-  });
-
-  document.getElementById('dashHeatmap').innerHTML = heatmapHtml(data.heatmap || []);
-  document.getElementById('dashPages').innerHTML = renderPages(data.topPaths || []);
-
-  const rows = [];
-  if (!data.available) {
-    rows.push(`<div class="dash-empty">${esc(data.reason || '통계를 사용할 수 없습니다.')}</div>`);
-  } else {
-    const settings = checks.settings || [];
-    if (settings.length) {
-      rows.push(`<ul class="dash-list">${settings
-        .map((s) => `<li><span class="${s.ok ? 'ok' : 'bad'}">${s.ok ? '✔' : '✕'}</span><span>${esc(s.label)}</span></li>`)
-        .join('')}</ul>`);
-    }
-    const unused = checks.unusedApps || [];
-    rows.push(
-      unused.length
-        ? `<div class="dash-sub">기간 내 실행 0회 앱 ${unused.length}개 — 소개·설명을 보강하거나 정리하세요</div>
-           <ul class="dash-list">${unused
-             .slice(0, 6)
-             .map(
-               (a) =>
-                 `<li><span class="ok">•</span><span>${esc(a.icon || '📦')} ${esc(a.name || a.id)} <span class="dash-tag">${esc(relTime(a.lastSeen))}</span></span></li>`
-             )
-             .join('')}</ul>${unused.length > 6 ? `<div class="dash-empty">외 ${unused.length - 6}개</div>` : ''}`
-        : '<div class="dash-sub">모든 앱이 한 번 이상 실행되었습니다.</div>'
-    );
-    const errors = (data.errorsDaily || []).reduce((a, d) => a + (d.count || 0), 0);
-    const trend = Number(checks.trend || 0);
-    rows.push(`<ul class="dash-list">
-      <li><span class="${errors ? 'bad' : 'ok'}">${errors ? '✕' : '✔'}</span><span>4xx·5xx 응답 ${fmtNum(errors)}건 ${errors ? '— 깨진 링크·삭제된 앱 주소를 확인하세요' : ''}</span></li>
-      <li><span class="${trend < 0 ? 'bad' : 'ok'}">${trend < 0 ? '▼' : '▲'}</span><span>지난 7일 대비 ${trend > 0 ? '+' : ''}${trend}%</span></li>
-      <li><span class="ok">•</span><span>앱 실행 ${fmtNum(checks.appRuns || 0)}회 (페이지뷰의 ${checks.appShare || 0}%)</span></li>
-      <li><span class="ok">•</span><span>봇 비중 ${fmtNum(checks.botShare || 0)}%</span></li>
-      <li><span class="ok">•</span><span>보관 ${fmtNum(checks.rows || 0)}건 · 최근 ${esc(checks.lastDay || '—')}</span></li>
-    </ul>`);
-  }
-  document.getElementById('dashChecks').innerHTML = rows.join('');
-  const errorsDaily = data.errorsDaily || [];
-  document.getElementById('chartErrors').innerHTML = errorsDaily.length
-    ? `<div class="dash-sub">일별 오류 응답</div>` +
-      dashSvgBars(errorsDaily, { label: (d) => d.day, value: (d) => d.count, height: 70, color: 'var(--danger)' })
-    : '';
 }
-
-function setDashTab(name) {
-  const tabs = Array.from(document.querySelectorAll('.dash-tab'));
-  const panels = Array.from(document.querySelectorAll('.dash-panel'));
-  const target = tabs.some((tab) => tab.dataset.tab === name) ? name : 'overview';
-  for (const tab of tabs) {
-    const on = tab.dataset.tab === target;
-    tab.classList.toggle('is-active', on);
-    tab.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  for (const panel of panels) panel.classList.toggle('is-active', panel.dataset.panel === target);
-}
-
-for (const tab of document.querySelectorAll('.dash-tab')) {
-  tab.addEventListener('click', () => setDashTab(tab.dataset.tab));
-}
-// 예전 주소(#dash-visitors 등)로 들어와도 해당 탭을 엽니다
-const initialTab = (location.hash || '').match(/^#dash-(overview|visitors|apps|devices|checks)$/);
-setDashTab(initialTab ? initialTab[1] : 'overview');
 
 async function loadDashboard({ fresh = false } = {}) {
   const range = Number((document.getElementById('dashRange') || {}).value || 30);

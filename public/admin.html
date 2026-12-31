@@ -158,6 +158,23 @@
   .col-7 { grid-column: span 7; }
   .col-5 { grid-column: span 5; }
   @media (max-width: 980px) { .col-7, .col-5 { grid-column: span 12; } }
+  .bar-row .dash-tag { min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
+  .has-share .dash-tag { min-width: 7.5em; }
+  @media (max-width: 560px) { .long-labels .bar-row { grid-template-columns: minmax(0, 1fr) auto; } .long-labels .bar-label { grid-column: 1 / -1; } }
+  .dash-sub { margin: 28px 0 4px; font-size: 1.05rem; }
+  .dash-note { margin: 10px 0 0; font-size: 0.75rem; line-height: 1.6; color: var(--muted); }
+  .region-wrap { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 560px) { .region-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .region-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+  .region-map li { margin: 0; display: grid; align-content: center; justify-items: center; min-height: 46px; border-radius: 6px; font-size: 0.75rem; line-height: 1.35; color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+  .region-map b { font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .region-map [data-level="0"] { color: var(--muted); }
+  .region-map [data-level="1"] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+  .region-map [data-level="2"] { background: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+  .region-map [data-level="3"] { background: color-mix(in srgb, var(--accent) 50%, var(--surface)); }
+  .region-map [data-level="4"] { background: var(--accent); color: var(--accent-contrast); }
+  .region-scale { display: flex; align-items: center; gap: 3px; margin-top: 8px; font-size: 0.75rem; color: var(--muted); }
+  .region-scale i { width: 18px; height: 8px; border-radius: 2px; }
   .dash-card h3 { margin: 0 0 10px; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .dash-legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
   .dash-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
@@ -258,7 +275,44 @@
       </article>
       <article class="dash-card col-5">
         <h3>유입 경로</h3>
-        <div id="dashRefs"></div>
+        <div id="dashRefs" class="long-labels"></div>
+      </article>
+    </div>
+
+    <h2 class="dash-sub">유입·지역 분석</h2>
+    <p class="hint">정상으로 열린 페이지만 셉니다. 없는 주소를 찔러 보는 자동 접속과 사이트 안에서 옮겨 다닌 방문은 뺐습니다. 다만 2026년 12월까지의 직접 방문에는 사이트 안 이동이 일부 섞여 있습니다.</p>
+    <div class="dash-layout">
+      <article class="dash-card col-5">
+        <h3>유입 채널</h3>
+        <div id="dashChannels" class="has-share"></div>
+      </article>
+      <article class="dash-card col-7">
+        <h3>검색엔진</h3>
+        <div id="dashEngines" class="has-share"></div>
+      </article>
+      <article class="dash-card col-5">
+        <h3>유입 검색어</h3>
+        <div id="dashTerms" class="long-labels"></div>
+        <p class="dash-note" id="dashTermsNote"></p>
+      </article>
+      <article class="dash-card col-7">
+        <h3>유입 키워드</h3>
+        <div id="dashKeywords"></div>
+        <p class="dash-note">검색어를 알면 그 단어를, 모르면 검색으로 연 앱의 이름에서 뽑은 단어를 셉니다. 실제 검색어와 다를 수 있습니다.</p>
+      </article>
+      <article class="dash-card col-12">
+        <h3>검색으로 들어온 페이지</h3>
+        <div id="dashLandings" class="long-labels"></div>
+      </article>
+      <article class="dash-card col-7">
+        <h3>국내 지역</h3>
+        <div id="dashRegions" class="has-share"></div>
+        <p class="dash-note">접속 IP로 짐작한 위치라 실제와 다를 수 있습니다. 휴대폰 데이터 접속은 통신사 위치로 잡히기도 합니다.</p>
+      </article>
+      <article class="dash-card col-5">
+        <h3>국가</h3>
+        <div id="dashCountries" class="has-share"></div>
+        <p class="dash-note">해외 방문에는 브라우저인 척하는 자동 접속이 섞여 있을 수 있습니다.</p>
       </article>
     </div>
   </section>
@@ -1987,14 +2041,15 @@ function dashSvgLine(daily) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="일별 방문자 그래프">${grid}<path d="${area}" fill="var(--accent)" opacity="0.14"></path><path d="${line('views')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"></path><path d="${line('visitors')}" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="4 3" stroke-linejoin="round"></path>${labels}</svg>`;
 }
 
-function dashBarList(items, { label, value, limit = 8, empty = '기록이 없습니다' } = {}) {
+function dashBarList(items, { label, value, limit = 8, share = false, total, empty = '기록이 없습니다' } = {}) {
   if (!items || !items.length) return `<div class="dash-empty">${esc(empty)}</div>`;
   const list = items.slice(0, limit);
   const max = Math.max(1, ...list.map(value));
+  const sum = total || items.reduce((a, it) => a + value(it), 0);
   return list
     .map((it) => {
       const pct = Math.max(2, Math.round((value(it) / max) * 100));
-      return `<div class="bar-row"><span class="bar-label" title="${esc(label(it))}">${esc(label(it))}</span><span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span><span class="dash-tag">${fmtNum(value(it))}</span></div>`;
+      return `<div class="bar-row"><span class="bar-label" title="${esc(label(it))}">${esc(label(it))}</span><span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span><span class="dash-tag">${fmtNum(value(it))}${share ? ` · ${Math.round((value(it) / sum) * 100)}%` : ''}</span></div>`;
     })
     .join('');
 }
@@ -2073,6 +2128,51 @@ function renderDashboard(data) {
     value: (r) => r.count,
     empty: '기록 없음',
   });
+
+  if (data.traffic) renderTraffic(data.traffic);
+}
+
+const CHANNEL_NAMES = { search: '검색', social: 'SNS·블로그', site: '다른 사이트', direct: '직접 방문' };
+// 실제 위치와 비슷하게 놓은 시·도 배치
+const REGION_TILES = ['인천', '서울', '경기', '강원', '충남', '세종', '충북', '경북', '전북', '대전', '대구', '울산', '광주', '전남', '경남', '부산', '제주'];
+
+function regionMap(regions) {
+  const counts = new Map(regions.map((r) => [r.key, r.count]));
+  const max = Math.max(1, ...REGION_TILES.map((name) => counts.get(name) || 0));
+  const tiles = REGION_TILES.map((name) => {
+    const n = counts.get(name) || 0;
+    const level = n ? Math.max(1, Math.ceil((n / max) * 4)) : 0;
+    return `<li data-level="${level}" title="${name} ${fmtNum(n)}회"><span>${name}</span><b>${fmtNum(n)}</b></li>`;
+  }).join('');
+  return `<div><ul class="region-map" aria-label="시·도별 방문 횟수">${tiles}</ul>
+    <div class="region-scale" aria-hidden="true">적음 ${[1, 2, 3, 4].map((n) => `<i style="background:${n === 4 ? 'var(--accent)' : `color-mix(in srgb, var(--accent) ${[16, 32, 50][n - 1]}%, var(--surface))`}"></i>`).join('')} 많음</div></div>`;
+}
+
+function countryName(code) {
+  if (code === 'XX') return '알 수 없음';
+  if (code === 'T1') return 'Tor';
+  try { return new Intl.DisplayNames(['ko'], { type: 'region' }).of(code) || code; } catch { return code; }
+}
+
+function renderTraffic(traffic) {
+  const set = (id, html) => { document.getElementById(id).innerHTML = html; };
+  const byKey = { label: (r) => r.key, value: (r) => r.count };
+  const { channels, engines, terms, keywords, landings, regions, countries, searchVisits, termVisits } = traffic;
+
+  set('dashChannels', dashBarList(channels, { ...byKey, label: (r) => CHANNEL_NAMES[r.key] || r.key, share: true, empty: '기간 안에 유입 기록이 없습니다.' }));
+  set('dashEngines', dashBarList(engines, { ...byKey, share: true, empty: '기간 안에 검색으로 들어온 방문이 없습니다.' }));
+  set('dashTerms', dashBarList(terms, { ...byKey, limit: 10, empty: '확인된 검색어가 아직 없습니다.' }));
+  document.getElementById('dashTermsNote').textContent =
+    `검색 유입 ${fmtNum(searchVisits)}회, 검색어가 확인된 방문 ${fmtNum(termVisits)}회. 구글·네이버·Bing은 검색어를 알려 주지 않아, 검색어를 넘겨준 검색엔진과 광고 링크만 표시합니다. 전체 검색어는 구글 서치 콘솔과 네이버 서치어드바이저에서 볼 수 있습니다.`;
+  set('dashKeywords', dashBarList(keywords, { ...byKey, limit: 10, empty: '검색으로 앱에 들어온 방문이 없습니다.' }));
+  set('dashLandings', dashBarList(landings, { label: (r) => r.name || (r.path === '/' ? '홈' : r.path), value: (r) => r.count, limit: 10, empty: '기간 안에 검색으로 들어온 방문이 없습니다.' }));
+
+  const known = regions.filter((r) => r.key !== '알 수 없음');
+  const unknown = regions.find((r) => r.key === '알 수 없음');
+  set('dashRegions', known.length
+    ? `<div class="region-wrap">${regionMap(known)}<div>${dashBarList(known, { ...byKey, share: true })}${unknown ? `<p class="dash-note">지역을 모르는 국내 방문 ${fmtNum(unknown.count)}회(지역을 기록하기 전 방문 포함)는 뺐습니다.</p>` : ''}</div></div>`
+    : `<div class="dash-empty">${unknown ? `국내 방문 ${fmtNum(unknown.count)}회가 있지만 지역은 기록되지 않았습니다. 지역은 이 기능을 넣은 뒤의 방문부터 쌓입니다.` : '기간 안에 국내 방문이 없습니다.'}</div>`);
+  set('dashCountries', dashBarList(countries, { label: (r) => countryName(r.code), value: (r) => r.count, limit: 10, share: true, total: channels.reduce((a, r) => a + r.count, 0) }));
 }
 
 async function loadDashboard({ fresh = false } = {}) {

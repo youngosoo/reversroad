@@ -11,11 +11,13 @@ CREATE TABLE IF NOT EXISTS views (
   status INTEGER NOT NULL DEFAULT 200,
   visitor TEXT NOT NULL,            -- IP+UA+날짜 해시 (원본 IP 저장 안 함)
   country TEXT,                     -- CF 국가 코드
-  ref TEXT,                         -- 유입 호스트 또는 direct
+  ref TEXT,                         -- 유입 호스트, direct(직접 방문), internal(사이트 안 이동)
   ua TEXT NOT NULL DEFAULT 'desktop',-- bot | mobile | desktop
   device TEXT NOT NULL DEFAULT 'desktop', -- mobile | tablet | desktop | bot
   os TEXT NOT NULL DEFAULT '기타',   -- iOS | Android | Windows | macOS | Linux | ChromeOS | 기타
-  browser TEXT NOT NULL DEFAULT '기타' -- Chrome | Safari | Edge | Firefox | Samsung | Opera | 기타
+  browser TEXT NOT NULL DEFAULT '기타', -- Chrome | Safari | Edge | Firefox | Samsung | Opera | 기타
+  region TEXT,                      -- 한국 방문의 시·도 코드 (ISO 3166-2:KR 숫자)
+  term TEXT                         -- 검색엔진이나 광고 링크가 알려 준 검색어
 );
 
 CREATE INDEX IF NOT EXISTS idx_views_day ON views(day);

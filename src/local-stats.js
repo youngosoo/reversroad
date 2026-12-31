@@ -10,6 +10,7 @@
 const path = require('path');
 const fsp = require('fs/promises');
 const crypto = require('crypto');
+const { readSource, regionCode, buildTraffic } = require('./traffic');
 
 const ROOT = path.join(__dirname, '..');
 const FILE = path.join(ROOT, 'data', 'views.jsonl');
@@ -70,19 +71,6 @@ function appIdFromPath(pathname) {
   return id.slice(0, 80);
 }
 
-function refHost(req) {
-  const raw = req.get('referer') || '';
-  if (!raw) return 'direct';
-  try {
-    const host = new URL(raw).hostname.toLowerCase();
-    const self = String(req.hostname || '').toLowerCase();
-    if (!host || host === self || host === `www.${self}`) return 'direct';
-    return host.slice(0, 80);
-  } catch {
-    return 'direct';
-  }
-}
-
 function shouldRecord(req, res) {
   if (req.method !== 'GET') return false;
   const p = req.path || '/';
@@ -109,6 +97,9 @@ function record(req, res) {
     const appId = appIdFromPath(req.path);
     const ua = req.get('user-agent') || '';
     const device = classifyDevice(ua);
+    const country = req.get('cf-ipcountry') || null;
+    const query = String(req.originalUrl || '').split('?')[1] || '';
+    const source = readSource(req.get('referer') || '', query, req.hostname);
     const row = {
       ts: now,
       day,
@@ -117,8 +108,10 @@ function record(req, res) {
       kind: appId ? 'app' : 'page',
       status: res.statusCode,
       visitor: visitorHash(req, day),
-      country: req.get('cf-ipcountry') || null,
-      ref: refHost(req),
+      country,
+      region: regionCode(country, req.get('cf-region-code')),
+      ref: source.host,
+      term: source.term,
       ua: device === 'bot' ? 'bot' : device,
       device,
       os: classifyOs(ua),
@@ -204,11 +197,10 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
   const appMap = new Map();
   const appLast = new Map();
   const statusMap = new Map();
-  const refMap = new Map();
+  const sources = [];
   const deviceMap = new Map();
   const osMap = new Map();
   const browserMap = new Map();
-  const countryMap = new Map();
   const pathMap = new Map();
   const errorsMap = new Map();
   const heatMap = new Map();
@@ -246,12 +238,11 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
     statusMap.set(status, (statusMap.get(status) || 0) + 1);
 
     if (!isBotRow) {
-      refMap.set(row.ref || 'direct', (refMap.get(row.ref || 'direct') || 0) + 1);
+      if (status < 400) sources.push([row.ref || 'direct', row.country || 'XX', 1, row.region, row.term, row.path]);
       const device = rowDevice(row);
       deviceMap.set(device, (deviceMap.get(device) || 0) + 1);
       osMap.set(row.os || '기타', (osMap.get(row.os || '기타') || 0) + 1);
       browserMap.set(row.browser || '기타', (browserMap.get(row.browser || '기타') || 0) + 1);
-      countryMap.set(row.country || 'XX', (countryMap.get(row.country || 'XX') || 0) + 1);
       if (status < 400 && row.path) {
         const p = pathMap.get(row.path) || { count: 0, visitors: new Set() };
         p.count += 1;
@@ -330,6 +321,7 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
     count: heatmap.filter((c) => c.hour === hour).reduce((a, c) => a + c.count, 0),
   }));
 
+  const traffic = buildTraffic(sources, apps);
   const daysSorted = rows.map((r) => r.day).sort();
   const errorsDaily = daily.map((d) => ({ day: d.day, count: errorsMap.get(d.day) || 0 }));
   return {
@@ -348,14 +340,15 @@ async function readStats({ days = 30, apps = [], site = null } = {}) {
     devices: shareList(deviceMap),
     os: shareList(osMap),
     browsers: shareList(browserMap),
-    countries: [...countryMap].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count).slice(0, 10),
+    countries: traffic.countries,
     topPaths: [...pathMap]
       .map(([p, v]) => ({ path: p, count: v.count, visitors: v.visitors.size }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 10),
     heatmap,
     status: [...statusMap].map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count),
-    referrers: [...refMap].map(([host, count]) => ({ host, count })).sort((a, b) => b.count - a.count).slice(0, 10),
+    referrers: traffic.hosts.map((r) => ({ host: r.key, count: r.count })),
+    traffic,
     hourly,
     errorsDaily,
     checks: {

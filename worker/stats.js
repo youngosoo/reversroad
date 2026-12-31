@@ -5,10 +5,11 @@
  *
  * - 페이지 요청마다 1행을 비동기로 기록합니다(ctx.waitUntil) — 응답 지연 없음.
  * - IP 는 저장하지 않고, 날짜별 해시(visitor)만 저장해 순방문자를 셉니다.
- * - 기기(모바일/PC/태블릿)·OS·브라우저·유입 경로·국가·앱 사용량을 집계합니다.
+ * - 기기(모바일/PC/태블릿)·OS·브라우저·유입 경로·검색어·지역·앱 사용량을 집계합니다.
  */
 
 const { readDays, RETENTION_DAYS } = require('./stats-days');
+const { readSource, regionCode, buildTraffic } = require('../src/traffic');
 
 const TIMEZONE_OFFSET_MS = 9 * 60 * 60 * 1000; // Asia/Seoul
 const SALT = 'reversroad-stats-v1';
@@ -63,20 +64,6 @@ function classifyBrowser(ua) {
   return '기타';
 }
 
-function refHost(request, url) {
-  const raw = request.headers.get('referer') || '';
-  if (!raw) return 'direct';
-  try {
-    const host = new URL(raw).hostname.toLowerCase();
-    if (!host || host === url.hostname || host === `www.${url.hostname}` || host.endsWith('.reversroad.com')) {
-      return 'direct';
-    }
-    return host.slice(0, 80);
-  } catch {
-    return 'direct';
-  }
-}
-
 function appIdFromPath(pathname) {
   const m = String(pathname || '').match(/^\/apps\/([^/]+)(?:\/|$)/);
   if (!m) return null;
@@ -129,11 +116,13 @@ function recordView(env, ctx, request, response, url) {
       const ua = request.headers.get('user-agent') || '';
       const visitor = await visitorHash(request, day);
       const country = (request.cf && request.cf.country) || null;
+      const region = regionCode(country, request.cf && request.cf.regionCode);
+      const source = readSource(request.headers.get('referer') || '', url.search, url.hostname);
       const device = classifyDevice(ua);
       await env.STATS.prepare(
         `INSERT INTO views
-           (ts, day, path, app_id, kind, status, visitor, country, ref, ua, device, os, browser)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           (ts, day, path, app_id, kind, status, visitor, country, ref, ua, device, os, browser, region, term)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
         .bind(
           now,
@@ -144,11 +133,13 @@ function recordView(env, ctx, request, response, url) {
           response.status,
           visitor,
           country,
-          refHost(request, url),
+          source.host,
           device === 'bot' ? 'bot' : device,
           device,
           classifyOs(ua),
-          classifyBrowser(ua)
+          classifyBrowser(ua),
+          region,
+          source.term
         )
         .run();
     } catch {
@@ -224,6 +215,7 @@ function emptyStats(days, reason) {
     heatmap: [],
     status: [],
     referrers: [],
+    traffic: buildTraffic([]),
     hourly: [],
     errorsDaily: [],
     checks: { rows: 0, firstDay: null, lastDay: null, botShare: 0, trend: 0, unusedApps: [], notFound: [], settings: [] },
@@ -342,6 +334,8 @@ async function readStats(env, { days = 30, apps = [], site = null, fresh = false
       }));
     };
 
+    const traffic = buildTraffic(windowDays.flatMap((d) => d.sources), apps);
+
     const heatmap = [];
     for (let i = 0; i < 7; i += 1) {
       const day = kstDay(Date.now() - (6 - i) * 86400000);
@@ -370,11 +364,12 @@ async function readStats(env, { days = 30, apps = [], site = null, fresh = false
       devices: shareList(0),
       os: shareList(1),
       browsers: shareList(2),
-      countries: sumBy(windowDays, 'sources', 1, 2).slice(0, 10).map((r) => ({ code: r.key, count: r.count })),
+      countries: traffic.countries,
       topPaths: sumBy(windowDays, 'paths', 0, 1, 2).slice(0, 10).map((r) => ({ path: r.key, count: r.count, visitors: r.visitors })),
       heatmap,
       status: sumBy(windowDays, 'status', 0, 1).map((r) => ({ status: r.key, count: r.count })),
-      referrers: sumBy(windowDays, 'sources', 0, 2).slice(0, 10).map((r) => ({ host: r.key, count: r.count })),
+      referrers: traffic.hosts.map((r) => ({ host: r.key, count: r.count })),
+      traffic,
       hourly,
       errorsDaily,
       checks: {

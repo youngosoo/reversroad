@@ -15,6 +15,7 @@ const RETENTION_DAYS = 180;
 const CACHE_SECONDS = 600; // 오늘 집계를 다시 쓰는 시간 (10분)
 const SETTLE_MS = 10 * 60 * 1000; // 자정 직전 방문이 늦게 기록될 수 있어 10분 뒤에 하루를 마감합니다
 const ARCHIVE_KEY = 'stats:days';
+const ARCHIVE_VERSION = 2; // 집계 모양을 바꾸면 올립니다 — 지난 날짜를 한 번 다시 집계합니다
 
 const kstDay = (ts) => new Date(ts + KST).toISOString().slice(0, 10);
 const num = (value) => Number(value) || 0;
@@ -36,8 +37,11 @@ async function queryDays(env, from, to) {
          FROM views WHERE ${range} AND +app_id IS NOT NULL GROUP BY day, app_id`),
     all(`SELECT day, device, os, browser, COUNT(*) AS n, COUNT(DISTINCT visitor) AS v
          FROM views WHERE ${range} AND ua <> 'bot' GROUP BY day, device, os, browser`),
-    all(`SELECT day, COALESCE(ref, 'direct') AS host, COALESCE(NULLIF(country, ''), 'XX') AS code, COUNT(*) AS n
-         FROM views WHERE ${range} AND ua <> 'bot' GROUP BY 1, 2, 3`),
+    // 없는 주소를 찔러 보는 자동 접속(404)이 많아 유입·지역은 정상으로 열린 방문만 셉니다
+    all(`SELECT day, COALESCE(ref, 'direct') AS host, COALESCE(NULLIF(country, ''), 'XX') AS code,
+                COALESCE(region, '') AS region, COALESCE(term, '') AS term,
+                CASE WHEN COALESCE(ref, 'direct') IN ('direct', 'internal') THEN '' ELSE path END AS landing, COUNT(*) AS n
+         FROM views WHERE ${range} AND ua <> 'bot' AND +status < 400 GROUP BY 1, 2, 3, 4, 5, 6`),
     all(`SELECT day, path, COUNT(*) AS n, COUNT(DISTINCT visitor) AS v
          FROM views WHERE ${range} AND ua <> 'bot' AND +status < 400 GROUP BY day, path`),
   ]);
@@ -62,7 +66,7 @@ async function queryDays(env, from, to) {
   for (const r of visitors.results) days[r.day].visitors = num(r.v);
   for (const r of apps.results) days[r.day].apps.push([r.id, num(r.n), num(r.v), num(r.last)]);
   for (const r of envs.results) days[r.day].envs.push([r.device, r.os, r.browser, num(r.n), num(r.v)]);
-  for (const r of sources.results) days[r.day].sources.push([r.host, r.code, num(r.n)]);
+  for (const r of sources.results) days[r.day].sources.push([r.host, r.code, num(r.n), r.region, r.term, r.landing]);
   for (const r of paths.results) days[r.day].paths.push([r.path, num(r.n), num(r.v)]);
   return days;
 }
@@ -72,6 +76,7 @@ async function closedDays(env, liveFrom, cutoff) {
   let saved = null;
   try {
     saved = env.MYHOME ? await env.MYHOME.get(ARCHIVE_KEY, 'json') : null;
+    if (saved && saved.version !== ARCHIVE_VERSION) saved = null;
   } catch { /* 저장본을 못 읽으면 아래에서 다시 집계합니다 */ }
 
   // until: 이 날짜 전까지는 집계가 끝났습니다 (방문이 없던 날도 다시 읽지 않습니다)
@@ -81,7 +86,7 @@ async function closedDays(env, liveFrom, cutoff) {
 
   Object.assign(days, await queryDays(env, until, liveFrom));
   try {
-    if (env.MYHOME) await env.MYHOME.put(ARCHIVE_KEY, JSON.stringify({ until: liveFrom, days }));
+    if (env.MYHOME) await env.MYHOME.put(ARCHIVE_KEY, JSON.stringify({ version: ARCHIVE_VERSION, until: liveFrom, days }));
   } catch { /* 저장 실패는 무시 (다음 요청에 다시 집계) */ }
   return days;
 }
